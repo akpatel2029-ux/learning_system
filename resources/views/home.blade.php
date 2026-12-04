@@ -112,6 +112,57 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
 ::-webkit-scrollbar { width:5px; }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:#a7f3d0; border-radius:9999px; }
+
+/* ── Learning Curve Navbar Brand Animations ── */
+@keyframes lc-logo-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.5); }
+  50%      { box-shadow: 0 0 0 7px rgba(5,150,105,0); }
+}
+.lc-logo-anim { animation: lc-logo-pulse 2.8s ease-in-out infinite; }
+
+.lc-logo-ring {
+  position: absolute; inset: -2px; border-radius: inherit;
+  background: conic-gradient(from 0deg, #34d399 0%, transparent 60%);
+  animation: lc-spin 3s linear infinite;
+  opacity: 0.35;
+}
+@keyframes lc-spin { to { transform: rotate(360deg); } }
+
+@keyframes lc-name-shine {
+  0%,100% { background-position: -200% center; }
+  50%     { background-position: 200% center; }
+}
+.lc-brand-name {
+  background: linear-gradient(90deg, #0f172a 30%, #059669 50%, #0f172a 70%);
+  background-size: 300% auto;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: lc-name-shine 4s ease-in-out infinite;
+}
+
+/* Cycling tagline words */
+.lc-tagline-wrap { position: relative; }
+.lc-tagline-slide {
+  display: inline-block;
+  color: #059669;
+  animation: lc-tagline-cycle 8s ease-in-out infinite;
+}
+@keyframes lc-tagline-cycle {
+  0%  { opacity:1; transform:translateY(0);    content: 'LMS Portal'; }
+  18% { opacity:1; transform:translateY(0);    }
+  22% { opacity:0; transform:translateY(-8px); }
+  26% { opacity:0; transform:translateY(8px);  }
+  30% { opacity:1; transform:translateY(0);    }
+  48% { opacity:1; transform:translateY(0);    }
+  52% { opacity:0; transform:translateY(-8px); }
+  56% { opacity:0; transform:translateY(8px);  }
+  60% { opacity:1; transform:translateY(0);    }
+  78% { opacity:1; transform:translateY(0);    }
+  82% { opacity:0; transform:translateY(-8px); }
+  86% { opacity:0; transform:translateY(8px);  }
+  90% { opacity:1; transform:translateY(0);    }
+  100%{ opacity:1; transform:translateY(0);    }
+}
 </style>
 </head>
 <body>
@@ -123,12 +174,15 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {{-- Logo --}}
         <a href="{{ route('home') }}" class="flex items-center gap-2.5 flex-shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/30">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/30 relative overflow-hidden lc-logo-anim">
                 <i class="fa-solid fa-graduation-cap text-white text-sm"></i>
+                <div class="lc-logo-ring"></div>
             </div>
-            <div class="hidden sm:block">
-                <p class="font-black text-slate-900 text-sm leading-tight font-outfit">Learning Curve</p>
-                <p class="text-emerald-600 text-[9px] font-bold uppercase tracking-widest">LMS Portal</p>
+            <div class="hidden sm:block overflow-hidden">
+                <p class="font-black text-slate-900 text-sm leading-tight font-outfit lc-brand-name">Learning Curve</p>
+                <div class="lc-tagline-wrap text-[9px] font-bold uppercase tracking-widest overflow-hidden h-[13px]">
+                    <span class="lc-tagline-slide">LMS Portal</span>
+                </div>
             </div>
         </a>
 
@@ -151,14 +205,64 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
                     <span class="hidden sm:inline font-bold">Dashboard</span>
                 </a>
             @else
-                {{-- Login Button --}}
-                <a href="{{ route('login') }}"
-                   class="hidden sm:flex items-center gap-2.5 px-5 py-2.5 rounded-2xl border-2 border-emerald-200 bg-white hover:bg-emerald-50 hover:border-emerald-400 text-emerald-700 font-bold text-sm transition-all duration-200 group">
-                    <span class="w-7 h-7 rounded-xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center transition flex-shrink-0">
+                {{-- Login As dropdown --}}
+                <div class="relative hidden sm:block" id="login-as-dropdown-wrap">
+                    <button onclick="toggleLoginDropdown()" id="login-as-btn"
+                            class="flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 hover:border-emerald-300 text-slate-700 font-bold text-sm transition-all duration-200">
                         <i class="fa-solid fa-right-to-bracket text-emerald-600 text-xs"></i>
-                    </span>
-                    <span>Login</span>
-                </a>
+                        <span>Login</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform" id="login-chevron"></i>
+                    </button>
+                    {{-- Dropdown menu --}}
+                    <div id="login-dropdown" class="hidden absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden">
+                        <div class="p-3 border-b border-slate-100">
+                            <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Choose Login Type</p>
+                        </div>
+                        {{-- Student Login --}}
+                        <a href="{{ route('login') }}"
+                           class="flex items-center gap-3 px-4 py-3.5 hover:bg-emerald-50 transition group">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center flex-shrink-0 transition">
+                                <i class="fa-solid fa-user-graduate text-emerald-600 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800 text-sm group-hover:text-emerald-700">Student / Learner</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Access courses, tasks & certificates</p>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-[10px] text-slate-300 group-hover:text-emerald-500 ml-auto transition"></i>
+                        </a>
+                        {{-- Campus (Student) Portal --}}
+                        <a href="{{ route('campus.login') }}"
+                           class="flex items-center gap-3 px-4 py-3.5 hover:bg-teal-50 transition group border-t border-slate-100">
+                            <div class="w-9 h-9 rounded-xl bg-teal-100 group-hover:bg-teal-200 flex items-center justify-center flex-shrink-0 transition">
+                                <i class="fa-solid fa-graduation-cap text-teal-600 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800 text-sm group-hover:text-teal-700">Campus Student</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">College academic portal for students</p>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-[10px] text-slate-300 group-hover:text-teal-500 ml-auto transition"></i>
+                        </a>
+                        {{-- Institute Admin Portal --}}
+                        <a href="{{ route('college.login') }}"
+                           class="flex items-center gap-3 px-4 py-3.5 hover:bg-indigo-50 transition group border-t border-slate-100">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-100 group-hover:bg-indigo-200 flex items-center justify-center flex-shrink-0 transition">
+                                <i class="fa-solid fa-building-columns text-indigo-600 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800 text-sm group-hover:text-indigo-700">Institute Portal</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Manage your institution & students</p>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-[10px] text-slate-300 group-hover:text-indigo-500 ml-auto transition"></i>
+                        </a>
+                        {{-- Register link at bottom --}}
+                        <div class="p-3 bg-slate-50 border-t border-slate-100">
+                            <a href="{{ route('register') }}"
+                               class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                                <i class="fa-solid fa-user-plus text-[10px]"></i> New here? Register Free
+                            </a>
+                        </div>
+                    </div>
+                </div>
                 {{-- Register Button --}}
                 <a href="{{ route('register') }}"
                    class="flex items-center gap-2.5 px-5 py-2.5 rounded-2xl btn-green text-sm font-bold shadow-lg shadow-emerald-500/30 group">
@@ -180,8 +284,21 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
         <a href="#categories" class="block py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">Categories</a>
         <a href="#features" class="block py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">Features</a>
         @guest
-        <a href="{{ route('login') }}" class="block py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-emerald-50 transition">Login</a>
-        <a href="{{ route('register') }}" class="block py-2.5 px-3 rounded-xl text-sm font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition">Register Free</a>
+        <div class="pt-2 pb-1 border-t border-slate-100">
+            <p class="text-[9px] font-black uppercase tracking-widest text-slate-400 px-3 mb-2">Login As</p>
+            <a href="{{ route('login') }}" class="flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-emerald-50 transition">
+                <i class="fa-solid fa-user-graduate text-emerald-600 text-xs w-4 text-center"></i> Student Login
+            </a>
+            <a href="{{ route('campus.login') }}" class="flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-teal-50 transition">
+                <i class="fa-solid fa-graduation-cap text-teal-600 text-xs w-4 text-center"></i> Campus Student
+            </a>
+            <a href="{{ route('college.login') }}" class="flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-indigo-50 transition">
+                <i class="fa-solid fa-building-columns text-indigo-600 text-xs w-4 text-center"></i> Institute Portal
+            </a>
+            <a href="{{ route('register') }}" class="mt-2 block py-2.5 px-3 rounded-xl text-sm font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition">
+                <i class="fa-solid fa-user-plus text-xs mr-1"></i> Register Free
+            </a>
+        </div>
         @endguest
         @auth
         <a href="{{ route('dashboard') }}" class="block py-2.5 px-3 rounded-xl text-sm font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition">My Dashboard</a>
@@ -678,6 +795,61 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         document.getElementById('mob-nav')?.classList.add('hidden');
     });
 });
+
+// Login dropdown toggle
+function toggleLoginDropdown() {
+    const dropdown = document.getElementById('login-dropdown');
+    const chevron  = document.getElementById('login-chevron');
+    if (!dropdown) return;
+    const isHidden = dropdown.classList.contains('hidden');
+    dropdown.classList.toggle('hidden', !isHidden);
+    if (chevron) chevron.style.transform = isHidden ? 'rotate(180deg)' : '';
+}
+
+// Close login dropdown on outside click
+document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('login-as-dropdown-wrap');
+    const dropdown = document.getElementById('login-dropdown');
+    if (wrap && dropdown && !wrap.contains(e.target)) {
+        dropdown.classList.add('hidden');
+        const chevron = document.getElementById('login-chevron');
+        if (chevron) chevron.style.transform = '';
+    }
+});
+
+// ── Learning Curve Navbar Tagline Cycling ──
+(function() {
+    const tags = ['LMS Portal', 'LJ University', 'Learn. Grow. Succeed.', 'Powered by Passion'];
+    let idx = 0;
+    const el = document.querySelector('.lc-tagline-slide');
+    if (!el) return;
+    setInterval(() => {
+        el.style.transition = 'opacity 0.3s, transform 0.3s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => {
+            idx = (idx + 1) % tags.length;
+            el.textContent = tags[idx];
+            el.style.transform = 'translateY(8px)';
+            setTimeout(() => {
+                el.style.transform = 'translateY(0)';
+                el.style.opacity = '1';
+            }, 50);
+        }, 320);
+    }, 2800);
+})();
+
+// ── India Time Greeting on home page if logged in ──
+(function() {
+    const greetEl = document.getElementById('home-greeting-text');
+    if (!greetEl) return;
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const ist = new Date(utc + (5.5 * 3600000));
+    const h = ist.getHours();
+    let g = h >= 5 && h < 12 ? '☀️ Good Morning' : h < 17 ? '🌤️ Good Afternoon' : h < 21 ? '🌆 Good Evening' : '🌙 Good Night';
+    greetEl.textContent = g + ', ' + greetEl.dataset.name + '!';
+})();
 </script>
 </body>
 </html>
