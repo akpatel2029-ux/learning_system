@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - Learning Curve</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -10,8 +11,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="/css/interactions.css">
     <script>
-        // Always light mode for student portal
-        document.documentElement.classList.remove('dark');
+        // Dark mode — load from localStorage before page renders (prevents flash)
+        (function() {
+            const saved = localStorage.getItem('lc-theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -83,6 +91,21 @@
         ::-webkit-scrollbar-thumb { background: #a7f3d0; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #059669; }
 
+        /* ── Dark mode ── */
+        html.dark body { background-color: #0f172a; color: #e2e8f0; }
+        html.dark .sidebar { background: #1e293b; border-right-color: #334155; }
+        html.dark .sidebar-brand { background: linear-gradient(135deg,#1e293b,#0f172a); border-bottom-color: #334155; }
+        html.dark .topbar { background: rgba(15,23,42,0.95); border-bottom-color: #334155; }
+        html.dark .nav-link { color: #94a3b8; }
+        html.dark .nav-link:hover { color: #34d399; background: rgba(16,185,129,0.1); }
+        html.dark .nav-link.active { color: #34d399 !important; background: rgba(16,185,129,0.12); border-left-color: #10b981; }
+        html.dark .nav-link .icon { color: #64748b; }
+        html.dark .nav-link:hover .icon, html.dark .nav-link.active .icon { color: #34d399; }
+        html.dark .inp { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+        html.dark .inp:focus { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+        html.dark .inp::placeholder { color: #475569; }
+        html.dark .section-label { color: #34d399; }
+
         /* ── Shared input style ── */
         .inp {
             width: 100%; padding: 0.65rem 1rem; border-radius: 0.875rem;
@@ -149,7 +172,7 @@
         </div>
         <div class="min-w-0">
             <p class="text-slate-900 font-bold text-xs truncate">{{ Auth::user()->name }}</p>
-            <p class="text-slate-500 text-[10px] truncate">{{ Auth::user()->email }}</p>
+            <p class="text-slate-500 text-[10px] truncate" id="sidebar-greeting">{{ now()->setTimezone('Asia/Kolkata')->hour < 12 ? '☀️ Good Morning' : (now()->setTimezone('Asia/Kolkata')->hour < 17 ? '🌤️ Good Afternoon' : (now()->setTimezone('Asia/Kolkata')->hour < 21 ? '🌆 Good Evening' : '🌙 Good Night')) }}</p>
         </div>
     </div>
 
@@ -185,9 +208,13 @@
            class="nav-link {{ request()->routeIs('progress.*') ? 'active' : '' }}">
             <i class="icon fa-solid fa-chart-line"></i> Progress Tracker
         </a>
+        <a href="{{ route('certificates.mine') }}"
+           class="nav-link {{ request()->routeIs('certificates.mine') || (request()->routeIs('certificates.*') && !request()->routeIs('certificates.demo*')) ? 'active' : '' }}">
+            <i class="icon fa-solid fa-award"></i> My Certificates
+        </a>
         <a href="{{ route('certificates.demo') }}"
-           class="nav-link {{ request()->routeIs('certificates.demo*') || (request()->routeIs('certificates.*') && !request()->routeIs('certificates.demo*')) ? 'active' : '' }}">
-            <i class="icon fa-solid fa-award"></i> Certificates
+           class="nav-link {{ request()->routeIs('certificates.demo*') ? 'active' : '' }}">
+            <i class="icon fa-solid fa-certificate"></i> Demo Certificates
         </a>
 
         <p class="section-label px-3 mb-2 mt-4">Support</p>
@@ -197,8 +224,10 @@
             <i class="icon fa-solid fa-headset"></i> Help & Support Center
             @php
                 $myOpen = \Illuminate\Support\Facades\Cache::remember('sidebar_unread_user_' . Auth::id(), 45, function () {
-                    return \App\Models\SupportTicket::where('user_id', Auth::id())
-                        ->where('user_read', false)->where('admin_replied', true)->count();
+                    try {
+                        return \App\Models\SupportTicket::where('user_id', Auth::id())
+                            ->where('user_read', false)->where('admin_replied', true)->count();
+                    } catch (\Throwable $e) { return 0; }
                 });
             @endphp
             @if($myOpen > 0)
@@ -264,6 +293,57 @@
                class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition border border-emerald-100">
                 <i class="fa-solid fa-compass text-xs"></i> Explore
             </a>
+
+            {{-- 🔔 Notification Bell --}}
+            <div class="relative" id="notif-wrap">
+                <button onclick="toggleNotifPanel()" id="notif-btn"
+                        class="relative w-9 h-9 rounded-xl flex items-center justify-center transition border
+                               bg-slate-100 hover:bg-indigo-50 border-slate-200 hover:border-indigo-200 text-slate-600 hover:text-indigo-600"
+                        title="Notifications">
+                    <i class="fa-solid fa-bell text-sm"></i>
+                    <span id="notif-badge"
+                          class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[8px] font-black flex items-center justify-center hidden">0</span>
+                </button>
+
+                {{-- Dropdown panel --}}
+                <div id="notif-panel"
+                     class="hidden absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-200/60 z-50 overflow-hidden">
+                    {{-- Header --}}
+                    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-violet-50">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-indigo-500 text-sm"></i>
+                            <span class="font-extrabold text-slate-800 text-sm">Notifications</span>
+                            <span id="notif-unread-label" class="text-[9px] bg-indigo-100 text-indigo-700 font-black px-1.5 py-0.5 rounded-full hidden">0 new</span>
+                        </div>
+                        <button onclick="markAllNotifRead()" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 transition">
+                            Mark all read
+                        </button>
+                    </div>
+                    {{-- List --}}
+                    <div id="notif-list" class="max-h-80 overflow-y-auto">
+                        <div class="py-10 text-center text-slate-400 text-xs" id="notif-empty">
+                            <i class="fa-solid fa-bell-slash text-2xl mb-2 block text-slate-200"></i>
+                            No notifications
+                        </div>
+                    </div>
+                    {{-- Footer --}}
+                    <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-center gap-1.5">
+                        <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="8" cy="8" r="8" fill="#1D9BF0"/>
+                            <path d="M4.5 8.5L6.8 10.8L11.5 5.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p class="text-[9px] text-slate-400 font-medium">Learning Curve • Activity Notifications</p>
+                    </div>
+                </div>
+            </div>
+            {{-- Dark mode toggle --}}
+            <button id="theme-toggle" onclick="toggleDarkMode()"
+                    class="w-9 h-9 rounded-xl flex items-center justify-center transition border text-sm
+                           bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-600
+                           dark:bg-slate-700 dark:hover:bg-slate-600 dark:border-slate-600 dark:text-yellow-400"
+                    title="Toggle Dark Mode">
+                <i id="theme-icon" class="fa-solid fa-moon dark:fa-sun"></i>
+            </button>
             {{-- Avatar --}}
             <div class="flex items-center gap-2.5">
                 <a href="{{ route('profile') }}" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-sm shadow-sm shadow-emerald-500/20 hover:shadow-md transition">
@@ -271,7 +351,7 @@
                 </a>
                 <div class="hidden sm:block">
                     <p class="font-bold text-slate-900 text-xs leading-none">{{ Auth::user()->name }}</p>
-                    <p class="text-slate-400 text-[10px] mt-0.5">Student</p>
+                    <p class="text-slate-400 text-[10px] mt-0.5" id="greeting-role-line">Student</p>
                 </div>
             </div>
         </div>
@@ -304,6 +384,34 @@
     @endif
 
     <main class="flex-1 p-5 lg:p-6">
+        {{-- Impersonation Banner — shown when admin is viewing as another user --}}
+        @if(session('impersonating_admin_id'))
+        <div class="mb-5 flex items-center gap-3 p-4 rounded-2xl bg-violet-600 text-white shadow-lg shadow-violet-500/30 border border-violet-500">
+            <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-eye text-sm"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="font-bold text-sm">Viewing as: <span class="font-black">{{ Auth::user()->name }}</span>
+                    <span class="text-violet-200 font-normal">({{ Auth::user()->email }})</span>
+                </p>
+                <p class="text-violet-200 text-xs mt-0.5">You are in impersonation mode. Any actions you take are real.</p>
+            </div>
+            <a href="{{ route('admin.impersonate.stop') }}"
+               class="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-violet-700 font-bold text-xs hover:bg-violet-50 transition shadow-sm">
+                <i class="fa-solid fa-arrow-left-to-bracket"></i>
+                Return to Admin
+            </a>
+        </div>
+        @endif
+
+        {{-- Flash notification from impersonation start --}}
+        @if(session('impersonation_notice'))
+        <div class="mb-5 flex items-start gap-3 p-4 rounded-2xl bg-violet-50 border border-violet-200 text-violet-800 text-xs font-semibold">
+            <i class="fa-solid fa-eye text-violet-500 flex-shrink-0 mt-0.5"></i>
+            <span>{!! session('impersonation_notice') !!}</span>
+        </div>
+        @endif
+
         @yield('content')
     </main>
 </div>
@@ -387,6 +495,147 @@ function toggleSidebar() {
     b.classList.toggle('hidden');
 }
 
+// ── Notification Bell System ──────────────────────────────────────────
+let notifOpen = false;
+const colorMap = { emerald:'#059669', blue:'#2563eb', amber:'#d97706', rose:'#e11d48', teal:'#0d9488', purple:'#7c3aed' };
+
+function toggleNotifPanel() {
+    notifOpen = !notifOpen;
+    document.getElementById('notif-panel').classList.toggle('hidden', !notifOpen);
+    if (notifOpen) loadNotifications();
+}
+
+document.addEventListener('click', function(e) {
+    const wrap = document.getElementById('notif-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('notif-panel').classList.add('hidden');
+        notifOpen = false;
+    }
+});
+
+async function loadNotifications() {
+    try {
+        const res  = await fetch('{{ route("notifications.fetch") }}', { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!data.ok) return;
+        renderNotifications(data.notifications);
+    } catch(e) {}
+}
+
+function renderNotifications(list) {
+    const container = document.getElementById('notif-list');
+    const empty     = document.getElementById('notif-empty');
+    const badge     = document.getElementById('notif-badge');
+    const label     = document.getElementById('notif-unread-label');
+    const unread    = list.filter(n => !n.is_read).length;
+
+    // Update badge
+    if (unread > 0) {
+        badge.textContent = unread > 9 ? '9+' : unread;
+        badge.classList.remove('hidden');
+        label.textContent = unread + ' new';
+        label.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+        label.classList.add('hidden');
+    }
+
+    if (list.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+    }
+    empty.classList.add('hidden');
+
+    container.innerHTML = list.map(n => {
+        const bg  = colorMap[n.color] || '#6366f1';
+        const row = `
+        <div class="flex items-start gap-3 px-4 py-3 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer
+                    ${ !n.is_read ? 'bg-indigo-50/40' : '' }"
+             onclick="readNotif(${n.id}, '${n.link || ''}', this)">
+            <div style="background:${bg};width:2rem;height:2rem;border-radius:.75rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;">
+                <i class="fa-solid ${n.icon} text-white text-[11px]"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <p class="text-xs font-bold text-slate-800 leading-tight truncate">${n.title}</p>
+                        {{-- Learning Curve blue tick --}}
+                        <svg class="flex-shrink-0 w-3 h-3" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" title="Learning Curve">
+                            <circle cx="8" cy="8" r="8" fill="#1D9BF0"/>
+                            <path d="M4.5 8.5L6.8 10.8L11.5 5.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    ${ !n.is_read ? '<span class="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>' : '' }
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-2">${n.message}</p>
+                <p class="text-[9px] text-slate-400 font-medium mt-1">${n.ago}</p>
+            </div>
+        </div>`;
+        return row;
+    }).join('');
+}
+
+async function readNotif(id, link, el) {
+    try {
+        await fetch('{{ route("notifications.read") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+            body: JSON.stringify({ id }),
+        });
+        el.classList.remove('bg-indigo-50/40');
+        el.querySelector('.rounded-full.bg-indigo-500')?.remove();
+    } catch(e) {}
+    if (link) window.location.href = link;
+}
+
+async function markAllNotifRead() {
+    try {
+        await fetch('{{ route("notifications.read-all") }}', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+        });
+        document.getElementById('notif-badge').classList.add('hidden');
+        document.getElementById('notif-unread-label').classList.add('hidden');
+        loadNotifications();
+    } catch(e) {}
+}
+
+// Poll every 30s for new notifications
+async function pollNotifCount() {
+    try {
+        const res  = await fetch('{{ route("notifications.count") }}', { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        const badge = document.getElementById('notif-badge');
+        if (data.count > 0) {
+            badge.textContent = data.count > 9 ? '9+' : data.count;
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+    } catch(e) {}
+}
+document.addEventListener('DOMContentLoaded', function() {
+    pollNotifCount();
+    setInterval(pollNotifCount, 30000);
+});
+function toggleDarkMode() {
+    const html = document.documentElement;
+    const isDark = html.classList.toggle('dark');
+    localStorage.setItem('lc-theme', isDark ? 'dark' : 'light');
+    updateThemeIcon();
+}
+
+function updateThemeIcon() {
+    const icon = document.getElementById('theme-icon');
+    if (!icon) return;
+    if (document.documentElement.classList.contains('dark')) {
+        icon.className = 'fa-solid fa-sun';
+    } else {
+        icon.className = 'fa-solid fa-moon';
+    }
+}
+document.addEventListener('DOMContentLoaded', updateThemeIcon);
+
 function openUserDataModal() {
     document.getElementById('userDataModal').classList.remove('hidden');
     loadUserExportHistory();
@@ -406,15 +655,26 @@ async function startUserExport(action) {
     closeUserDataModal();
 
     try {
+        // Always read CSRF token fresh from meta tag (never use stale Blade-rendered token)
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
         const res = await fetch("{{ route('data.export.start') }}", {
             method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ export_type: 'user_data_pdf', action: action })
         });
+
+        // Handle CSRF mismatch — session expired, reload page to refresh token
+        if (res.status === 419) {
+            showStudentToastNotice('⚠️ Session expired. Refreshing page...', 'error');
+            setTimeout(() => window.location.reload(), 1500);
+            return;
+        }
+
         const data = await res.json();
         if (data.ok) {
             showStudentToastNotice(data.message, 'success');
@@ -484,6 +744,32 @@ async function loadUserExportHistory() {
         container.innerHTML = '<p class="text-center text-rose-500 text-[11px] py-3">Failed to load history.</p>';
     }
 }
+
+// ── India Time Greeting ──────────────────────────────────────────
+function getIndiaGreeting() {
+    // India Standard Time = UTC+5:30
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const istTime = new Date(utc + (5.5 * 3600000));
+    const hour = istTime.getHours();
+    if (hour >= 5 && hour < 12)  return { text: '☀️ Good Morning',   emoji: '☀️' };
+    if (hour >= 12 && hour < 17) return { text: '🌤️ Good Afternoon', emoji: '🌤️' };
+    if (hour >= 17 && hour < 21) return { text: '🌆 Good Evening',   emoji: '🌆' };
+    return { text: '🌙 Good Night', emoji: '🌙' };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const g = getIndiaGreeting();
+    // Update topbar role line to show greeting
+    const roleLine = document.getElementById('greeting-role-line');
+    if (roleLine) roleLine.textContent = g.text;
+    // Update dashboard heading if present
+    const dashGreet = document.getElementById('dashboard-greeting');
+    if (dashGreet) {
+        const name = dashGreet.dataset.name || '';
+        dashGreet.textContent = g.text + ', ' + name + '!';
+    }
+});
 
 function showStudentToastNotice(msg, type = 'success') {
     let container = document.getElementById('student-toast-container');
