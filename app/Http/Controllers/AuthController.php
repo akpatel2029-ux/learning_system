@@ -60,6 +60,33 @@ class AuthController extends Controller
             }
         }
 
+        // ── Campus student fallback ────────────────────────────
+        // If not found in users table, try campus_students table
+        if (!$authenticated) {
+            $campusStudent = \App\Models\CampusStudent::where('college_email', strtolower($request->email))->first();
+            if ($campusStudent && \Illuminate\Support\Facades\Hash::check($request->password, $campusStudent->password)) {
+                // Check status
+                if (!$campusStudent->email_verified) {
+                    session(['campus_otp_email' => $campusStudent->college_email]);
+                    $otp = str_pad(random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
+                    $campusStudent->update(['otp' => $otp, 'otp_expires_at' => now()->addMinutes(10)]);
+                    try { \App\Helpers\GoogleMailHelper::sendRaw($campusStudent->college_email, '🎓 Campus OTP — Learning Curve', "<div style='font-family:sans-serif;padding:24px;'><h2>Your OTP: <strong style='color:#059669;letter-spacing:4px;'>{$otp}</strong></h2><p>Expires in 10 minutes.</p></div>"); } catch (\Throwable $e) {}
+                    return redirect()->route('campus.verify-email')->with('info', 'Please verify your email first.');
+                }
+                if ($campusStudent->status === 'pending') {
+                    return back()->withErrors(['email' => 'Your campus application is pending admin approval.']);
+                }
+                if ($campusStudent->status === 'rejected') {
+                    return back()->withErrors(['email' => 'Your campus application was not approved. Reason: ' . ($campusStudent->rejection_reason ?? 'Contact admin.')]);
+                }
+                // Log in via campus guard
+                Auth::guard('campus')->login($campusStudent, $remember);
+                $request->session()->regenerate();
+                return redirect()->route('campus.dashboard')
+                    ->with('welcome', 'Welcome back, ' . $campusStudent->name . '! 🎓');
+            }
+        }
+
         if ($authenticated) {
             $request->session()->regenerate();
             $user = Auth::user();
@@ -76,6 +103,23 @@ class AuthController extends Controller
                     ->with('welcome', 'Welcome back, ' . $user->name . '!');
             }
 
+            // Auto-notify: Login activity notification (once per day check via cache)
+            try {
+                $cacheKey = 'lc_login_notif_' . $user->id . '_' . now()->setTimezone('Asia/Kolkata')->format('Y-m-d');
+                if (!\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+                    $hour = now()->setTimezone('Asia/Kolkata')->hour;
+                    $greet = $hour < 12 ? 'Good Morning' : ($hour < 17 ? 'Good Afternoon' : ($hour < 21 ? 'Good Evening' : 'Good Night'));
+                    \App\Models\UserNotification::send(
+                        $user->id,
+                        '👋 ' . $greet . ', ' . $user->name . '!',
+                        'You logged in on ' . now()->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') . ' IST. Welcome back to Learning Curve!',
+                        'info',
+                        route('dashboard')
+                    );
+                    \Illuminate\Support\Facades\Cache::put($cacheKey, true, now()->endOfDay());
+                }
+            } catch (\Throwable $e) {}
+
             return redirect()->route('dashboard')
                 ->with('welcome', 'Welcome back, ' . $user->name . '! 👋');
         }
@@ -87,27 +131,41 @@ class AuthController extends Controller
     {
         $request->validate([
             'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'unique:users'],
+            'email'    => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'min:8', 'confirmed'],
             'role'     => ['required', 'in:student'],
+        ], [
+            'email.unique' => 'This email is already registered. Please login instead.',
         ]);
 
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            'role'     => $request->role,
-        ]);
+        try {
+            $user = User::create([
+                'name'     => $request->name,
+                'email'    => $request->email,
+                'password' => Hash::make($request->password),
+                'role'     => $request->role,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Register failed: ' . $e->getMessage());
+            return back()->withErrors(['email' => 'Registration failed. Please try again in a moment.'])->withInput($request->except('password', 'password_confirmation'));
+        }
 
-        // Send welcome email and log it
-        MailLogger::log(
-            'welcome',
-            $user->email,
-            $user->name,
-            $user->id,
-            fn() => \Mail::to($user->email)->send(new \App\Mail\WelcomeMail($user)),
-            'registration'
-        );
+        // Sync new user to Google Sheet (non-blocking)
+        try { \App\Helpers\GoogleSheetHelper::syncUser($user, 'add'); } catch (\Throwable $e) {}
+
+        // Send welcome email
+        try {
+            MailLogger::log(
+                'welcome',
+                $user->email,
+                $user->name,
+                $user->id,
+                fn() => new \App\Mail\WelcomeMail($user),
+                'registration'
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Welcome mail failed: ' . $e->getMessage());
+        }
 
         return redirect()->route('login')
             ->with('success', 'Account created successfully! Please log in to continue.');
@@ -115,23 +173,28 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $hadAdminAccess = Auth::check() && Auth::user()->hasAdminAccess();
+        session()->forget('active_department');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        // Admin/Staff/Finance should land on admin login, not student login
+        if ($hadAdminAccess) {
+            return redirect()->route('admin.login')->with('success', 'You have been logged out.');
+        }
         return redirect('/login');
     }
 
     public function dashboard()
     {
         $user = Auth::user();
-        
-        $enrolledCourses = $user->courses()->orderBy('courses.created_at', 'desc')->take(8)->get();
-        $enrolledCount   = $user->courses()->count();
-        $hoursLearned    = (int) $user->courses()->sum('courses.duration_hours');
-        $completedCount  = \Illuminate\Support\Facades\DB::table('course_user')
-            ->where('user_id', $user->id)
-            ->where('progress', '>=', 100)
-            ->count();
+
+        // Single query — load all enrolled courses with pivot once
+        $allCourses    = $user->courses()->orderBy('courses.created_at', 'desc')->get();
+        $enrolledCount = $allCourses->count();
+        $hoursLearned  = (int) $allCourses->sum('duration_hours');
+        $completedCount= $allCourses->filter(fn($c) => ($c->pivot->progress ?? 0) >= 100)->count();
+        $enrolledCourses = $allCourses->take(8);
 
         $stats = [
             'enrolled'     => $enrolledCount,
