@@ -6,7 +6,9 @@ use App\Models\SalaryPayment;
 use App\Models\StaffWorkLog;
 use App\Models\SupportTicket;
 use App\Models\ChatMessage;
+use App\Models\TaskSubmission;
 use App\Models\User;
+use App\Models\UserNotification;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +17,101 @@ use Carbon\Carbon;
 class StaffWorkLogController extends Controller
 {
     const DAILY_RATE = 1000; // ₹1,000 per day (Day-Wise Payout)
+
+    /** Live work session status (JSON) */
+    public function status()
+    {
+        $user = Auth::user();
+        $active = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        return response()->json([
+            'ok'      => true,
+            'clocked_in'  => (bool) $active,
+            'clock_in_at' => $active?->clock_in?->toIso8601String(),
+            'today_present' => (bool) StaffWorkLog::where('user_id', $user->id)
+                ->whereDate('work_date', today())->where('status', 'present')->exists(),
+        ]);
+    }
+
+    /** Clock In — start a work session for today */
+    public function clockIn(Request $request)
+    {
+        $user = Auth::user();
+
+        $active = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        if ($active) {
+            if ($request->wantsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Already clocked in.']);
+            }
+            return back()->with('info', 'You are already clocked in.');
+        }
+
+        $log = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())->first();
+
+        if ($log) {
+            $log->update(['clock_in' => now(), 'status' => 'present', 'marked_at' => now()]);
+        } else {
+            StaffWorkLog::create([
+                'user_id'   => $user->id,
+                'work_date' => today(),
+                'clock_in'  => now(),
+                'status'    => 'present',
+                'marked_at' => now(),
+            ]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true, 'message' => '✅ Clocked in at ' . now()->format('h:i A')]);
+        }
+        return back()->with('success', '✅ Clocked in at ' . now()->format('h:i A'));
+    }
+
+    /** Clock Out — end the running work session */
+    public function clockOut(Request $request)
+    {
+        $user = Auth::user();
+
+        $active = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        if (!$active) {
+            if ($request->wantsJson()) {
+                return response()->json(['ok' => false, 'message' => 'No active session to clock out.']);
+            }
+            return back()->with('error', 'No active session to clock out.');
+        }
+
+        $seconds = max(0, now()->diffInSeconds($active->clock_in));
+        $active->update([
+            'clock_out'        => now(),
+            'duration_seconds' => $seconds,
+        ]);
+
+        $duration = gmdate('H:i:s', $seconds);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok'       => true,
+                'message'  => '✅ Clocked out. Session saved.',
+                'seconds'  => $seconds,
+                'duration' => $duration,
+            ]);
+        }
+        return back()->with('success', "✅ Clocked out. Session: {$duration}");
+    }
 
     /** Staff Portal Dashboard */
     public function dashboard()
@@ -65,6 +162,33 @@ class StaffWorkLogController extends Controller
             ->latest()
             ->get();
 
+        // Tasks done = assigned tasks with at least one submission
+        $tasksDone = $assignedTasks->isNotEmpty()
+            ? TaskSubmission::whereIn('task_id', $assignedTasks->modelKeys())
+                ->distinct('task_id')
+                ->count('task_id')
+            : 0;
+
+        // Tickets resolved by this staff member (all-time)
+        $ticketsResolved = SupportTicket::where('assigned_to', $user->id)
+            ->where('status', 'resolved')
+            ->count();
+
+        // Active clock session (for Clock In / Out widget)
+        $activeSession = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        // Current IST time (greeting + clock seed)
+        $istNow = Carbon::now('Asia/Kolkata');
+
+        // Unread notifications (bell badge seed)
+        $unreadNotifications = UserNotification::where('user_id', $user->id)
+            ->where('is_read', false)
+            ->count();
+
         // Active chats waiting
         $waitingChats = ChatMessage::where('chat_status', 'waiting')
             ->distinct('session_id')
@@ -76,7 +200,8 @@ class StaffWorkLogController extends Controller
         return view('staff.dashboard', compact(
             'user', 'todayLog', 'presentDaysMonth', 'earnedMonth',
             'totalPresentDays', 'totalEarned', 'logs', 'payments',
-            'assignedTickets', 'assignedTasks', 'waitingChats', 'totalPaid', 'pendingPay'
+            'assignedTickets', 'assignedTasks', 'waitingChats', 'totalPaid', 'pendingPay',
+            'tasksDone', 'ticketsResolved', 'activeSession', 'istNow', 'unreadNotifications'
         ));
     }
 
