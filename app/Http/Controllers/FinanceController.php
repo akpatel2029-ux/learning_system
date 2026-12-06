@@ -4,23 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Helpers\MailLogger;
 use App\Helpers\ActivityLogger;
+use App\Mail\AdminDirectMail;
 use App\Mail\SalaryPaidMail;
 use App\Models\FinanceAccount;
 use App\Models\FinanceTransaction;
 use App\Models\SalaryPayment;
+use App\Models\ScheduledPayment;
 use App\Models\StaffWorkLog;
 use App\Models\User;
+use App\Models\UserNotification;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class FinanceController extends Controller
 {
     const HOURLY_RATE = 1000; // ₹1,000 per hour — fixed salary rate
 
     /**
-     * Helper to get or initialize Main Bank Account with ₹100,000 starting balance
+     * Helper to get or initialize Main Bank Account with ₹2,00,000 starting balance
      */
     private function getMainBankAccount()
     {
@@ -30,7 +35,7 @@ class FinanceController extends Controller
                 'name'           => 'Main Bank Account',
                 'account_number' => 'ACC-MAIN-1001',
                 'type'           => 'bank',
-                'balance'        => 100000.00,
+                'balance'        => 200000.00,
                 'description'    => 'Primary Organization Reserve Account',
             ]);
 
@@ -41,10 +46,10 @@ class FinanceController extends Controller
                 'to_account_id'    => $main->id,
                 'sender_name'      => 'System Opening Reserve',
                 'receiver_name'    => 'Main Bank Account',
-                'amount'           => 100000.00,
+                'amount'           => 200000.00,
                 'status'           => 'completed',
                 'auto_approved'    => true,
-                'notes'            => 'Initial opening balance for Finance Department (₹100,000)',
+                'notes'            => 'Initial opening balance for Finance Department (₹2,00,000)',
                 'created_by'       => Auth::id(),
             ]);
         }
@@ -139,8 +144,9 @@ class FinanceController extends Controller
         $mainAccount = $this->getMainBankAccount();
         $accounts    = FinanceAccount::orderBy('id')->get();
 
-        // Check PIN verification status from session
-        $pinUnlocked = session('finance_pin_verified', false);
+        // Balance is always visible — PIN only required for actual payment/transfer actions
+        $pinUnlocked = true;
+        session(['finance_pin_verified' => true]);
 
         // Stats calculations
         $availableBalance = $mainAccount->balance;
@@ -232,6 +238,22 @@ class FinanceController extends Controller
 
         $transactions = $query->paginate(15)->withQueryString();
 
+        // ── Automatic Scheduled Payments ─────────────────────────────────
+        // Auto-execute any scheduled payment whose day + IST time has arrived
+        try {
+            $this->runDueScheduledPayments();
+        } catch (\Throwable $e) {
+            // never break the dashboard because of the scheduler
+        }
+
+        $scheduledPayments = self::scheduledPaymentsEnabled()
+            ? ScheduledPayment::orderByDesc('is_active')->orderBy('next_run_date')->orderBy('payment_time')->get()
+            : collect();
+
+        $nextScheduledPayment = $scheduledPayments->where('is_active', true)
+            ->sortBy(fn ($p) => $p->nextRunIst() ?? Carbon::now('Asia/Kolkata')->addYears(10))
+            ->first();
+
         return view('finance.dashboard', compact(
             'mainAccount',
             'accounts',
@@ -242,8 +264,322 @@ class FinanceController extends Controller
             'pendingAmount',
             'staff',
             'transactions',
-            'pinUnlocked'
+            'pinUnlocked',
+            'scheduledPayments',
+            'nextScheduledPayment'
         ));
+    }
+
+    /** Whether the scheduled_payments table exists (safe before migration) */
+    public static function scheduledPaymentsEnabled(): bool
+    {
+        try {
+            return Schema::hasTable('scheduled_payments');
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** Admin users to notify (role = admin) */
+    private function adminUsers()
+    {
+        return User::where('role', 'admin')->get();
+    }
+
+    /** Blue-tick LC notification to all admins when any payment is processed (auto or manual) */
+    private function notifyAdminsOfPayment(string $title, string $message): void
+    {
+        foreach ($this->adminUsers() as $admin) {
+            try {
+                UserNotification::create([
+                    'user_id' => $admin->id,
+                    'type'    => 'info',
+                    'title'   => $title,
+                    'message' => $message,
+                    'icon'    => 'fa-circle-check',
+                    'color'   => 'blue',
+                    'link'    => route('finance.history'),
+                    'is_read' => false,
+                    'sent_by' => Auth::id(),
+                ]);
+            } catch (\Throwable $e) {
+            }
+        }
+    }
+
+    /**
+     * Schedule Automatic Payment — store a recurring / one-time scheduled payment
+     */
+    public function schedulePayment(Request $request)
+    {
+        $request->validate([
+            'name'          => 'required|string|max:150',
+            'amount'        => 'required|numeric|gt:0',
+            'day_of_month'  => 'required|integer|between:1,28',
+            'payment_time'  => ['required', 'date_format:H:i'],
+            'recipient'     => 'required|string|max:150',
+            'description'   => 'nullable|string|max:255',
+            'recurring'     => 'nullable|boolean',
+            'category'      => 'nullable|string|max:60',
+        ]);
+
+        if (!self::scheduledPaymentsEnabled()) {
+            return back()->with('error', '❌ scheduled_payments table is missing. Run: php artisan migrate');
+        }
+
+        $ist = Carbon::now('Asia/Kolkata');
+        $day = (int) $request->day_of_month;
+
+        // Next run date: upcoming occurrence of this day at this time (IST)
+        $nextRun = $ist->copy()->setDay(min($day, $ist->daysInMonth))->setTimeFromTimeString($request->payment_time);
+        if (!$nextRun->isFuture()) {
+            $nextRun = $nextRun->copy()->addMonthNoOverflow()->setDay(min($day, $nextRun->daysInMonth));
+        }
+
+        ScheduledPayment::create([
+            'name'          => $request->name,
+            'amount'        => (float) $request->amount,
+            'day_of_month'  => $day,
+            'payment_time'  => $request->payment_time,
+            'recipient'     => $request->recipient,
+            'description'   => $request->description,
+            'category'      => $request->category ?? 'general',
+            'recurring'     => (bool) $request->boolean('recurring'),
+            'is_active'     => true,
+            'next_run_date' => $nextRun->format('Y-m-d'),
+            'created_by'    => Auth::id(),
+        ]);
+
+        return back()->with('success', "✅ Automatic payment \"{$request->name}\" scheduled — ₹" . number_format((float) $request->amount, 2) . " on day {$day} of every month at {$request->payment_time} IST. Next run: " . $nextRun->format('d M Y'));
+    }
+
+    /**
+     * Run Scheduled Payments — public endpoint (button / 60s JS heartbeat)
+     */
+    public function runScheduledPayments(Request $request)
+    {
+        $processed = $this->runDueScheduledPayments();
+
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true, 'processed' => $processed]);
+        }
+
+        return back()->with($processed > 0 ? 'success' : 'info', $processed > 0
+            ? "⚡ {$processed} scheduled payment(s) executed automatically."
+            : "ℹ️ No scheduled payments are due right now.");
+    }
+
+    /**
+     * Core: execute every scheduled payment whose date + IST time has arrived.
+     * Creates the finance_transaction, notifies admin (blue-tick LC
+     * notification) and emails the admin.
+     */
+    private function runDueScheduledPayments(): int
+    {
+        if (!self::scheduledPaymentsEnabled()) {
+            return 0;
+        }
+
+        $ist  = Carbon::now('Asia/Kolkata');
+        $today = $ist->format('Y-m-d');
+
+        $due = ScheduledPayment::where('is_active', true)->get()
+            ->filter(function (ScheduledPayment $p) use ($ist, $today) {
+                // Effective day (months shorter than 28 never occur since 1-28)
+                if ((int) $p->day_of_month !== $ist->day) {
+                    return false;
+                }
+                // Already executed today?
+                if ($p->last_run_at && $p->last_run_at->timezone('Asia/Kolkata')->format('Y-m-d') === $today) {
+                    return false;
+                }
+                // Current IST time reached the scheduled time?
+                $dueAt = $ist->copy()->setTimeFromTimeString($p->payment_time);
+                return $ist->gte($dueAt);
+            });
+
+        $processed = 0;
+
+        foreach ($due as $payment) {
+            $mainAccount = $this->getMainBankAccount();
+
+            $transaction = FinanceTransaction::create([
+                'transaction_code' => FinanceTransaction::generateCode(),
+                'transaction_type' => 'scheduled_payment',
+                'flow_type'        => 'expense',
+                'from_account_id'  => $mainAccount->id,
+                'sender_name'      => 'Main Bank Account (Auto-Scheduled)',
+                'receiver_name'    => $payment->recipient,
+                'amount'           => $payment->amount,
+                'status'           => 'pending',
+                'auto_approved'    => true,
+                'notes'            => ($payment->description ?? $payment->name) . ' [Auto-Scheduled: ' . $payment->scheduleLabel() . ']',
+                'created_by'       => $payment->created_by ?? Auth::id(),
+            ]);
+
+            try {
+                $this->processStatusUpdate($transaction, 'completed');
+            } catch (\Throwable $e) {
+                $transaction->update(['status' => 'failed']);
+                continue;
+            }
+
+            // ── Real-time notification to admin(s) — blue-tick LC style ──
+            $amountStr = 'Rs.' . number_format((float) $payment->amount, 2);
+            $desc = $payment->description ?: $payment->name;
+            foreach ($this->adminUsers() as $admin) {
+                try {
+                    UserNotification::create([
+                        'user_id' => $admin->id,
+                        'type'    => 'info',
+                        'title'   => "Payment Processed: {$payment->name}",
+                        'message' => "{$amountStr} paid for {$desc}",
+                        'icon'    => 'fa-circle-check',
+                        'color'   => 'blue',
+                        'link'    => route('finance.history'),
+                        'is_read' => false,
+                        'sent_by' => $payment->created_by,
+                    ]);
+                } catch (\Throwable $e) {
+                }
+            }
+
+            // ── Email notification to admin ──
+            try {
+                $adminEmail = config('app.admin_email', 'akpatel2029@gmail.com');
+                MailLogger::log(
+                    'scheduled_payment_executed',
+                    $adminEmail,
+                    'Learning Curve Admin',
+                    Auth::id(),
+                    fn () => new AdminDirectMail(
+                        recipientName: 'Learning Curve Admin',
+                        mailSubject:  "Payment Processed: {$payment->name} — {$amountStr}",
+                        messageBody:  "An automatic scheduled payment was just executed.\n\n"
+                            . "Payment: {$payment->name}\n"
+                            . "Amount: {$amountStr}\n"
+                            . "Paid for: {$desc}\n"
+                            . "Recipient: {$payment->recipient}\n"
+                            . "Category: " . ucfirst($payment->category) . "\n"
+                            . "Executed at: " . $ist->format('d M Y, h:i A') . " IST\n"
+                            . "Transaction: {$transaction->transaction_code}",
+                        ctaLabel: 'View Transaction History',
+                        ctaUrl:   route('finance.history'),
+                    ),
+                    'finance_scheduler'
+                );
+            } catch (\Throwable $e) {
+            }
+
+            // ── Advance / deactivate the schedule ──
+            if ($payment->recurring) {
+                $next = $ist->copy()->addMonthNoOverflow()->setDay((int) $payment->day_of_month);
+                $payment->update([
+                    'last_run_at'  => now(),
+                    'next_run_date' => $next->format('Y-m-d'),
+                ]);
+            } else {
+                $payment->update([
+                    'last_run_at' => now(),
+                    'is_active'   => false,
+                ]);
+            }
+
+            try {
+                ActivityLogger::log('finance.scheduled_payment_executed', 'FinanceTransaction', $transaction->id,
+                    $payment->name, "Auto payment {$amountStr} to {$payment->recipient}");
+            } catch (\Throwable $e) {
+            }
+
+            $processed++;
+        }
+
+        return $processed;
+    }
+
+    /** Pause / resume a scheduled payment */
+    public function toggleScheduledPayment(Request $request, ScheduledPayment $payment)
+    {
+        $payment->update(['is_active' => !$payment->is_active]);
+
+        return back()->with('success', $payment->is_active
+            ? "✅ Scheduled payment \"{$payment->name}\" resumed."
+            : "⏸️ Scheduled payment \"{$payment->name}\" paused.");
+    }
+
+    /** Delete a scheduled payment */
+    public function deleteScheduledPayment(Request $request, ScheduledPayment $payment)
+    {
+        $name = $payment->name;
+        $payment->delete();
+
+        return back()->with('success', "🗑️ Scheduled payment \"{$name}\" deleted.");
+    }
+
+    /** Send a transaction receipt via email to the admin */
+    public function emailReceipt(Request $request, FinanceTransaction $transaction)
+    {
+        $adminEmail = config('app.admin_email', 'akpatel2029@gmail.com');
+        $amountStr  = 'Rs.' . number_format((float) $transaction->amount, 2);
+        $flowIcon   = $transaction->flow_type === 'income' ? '+' : ($transaction->flow_type === 'expense' ? '−' : '⇄');
+
+        $body = "Transaction Receipt — Learning Curve Finance Vault\n\n"
+            . "Transaction Code: {$transaction->transaction_code}\n"
+            . "Date: " . $transaction->created_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') . " IST\n"
+            . "Type: " . str_replace('_', ' ', ucfirst($transaction->transaction_type)) . "\n"
+            . "Flow: " . ucfirst($transaction->flow_type) . " {$flowIcon}{$amountStr}\n"
+            . "From: {$transaction->sender_name}\n"
+            . "To: {$transaction->receiver_name}\n"
+            . "Status: " . ucfirst($transaction->status) . "\n"
+            . ($transaction->notes ? "Notes: {$transaction->notes}\n" : '')
+            . "\nThis is an automated receipt from the Finance Vault.";
+
+        $mailLog = MailLogger::log(
+            'transaction_receipt',
+            $adminEmail,
+            'Learning Curve Admin',
+            Auth::id(),
+            fn () => new AdminDirectMail(
+                recipientName: 'Learning Curve Admin',
+                mailSubject:  "Receipt {$transaction->transaction_code} — {$amountStr}",
+                messageBody:  $body,
+                ctaLabel: 'Open Finance Vault',
+                ctaUrl:   route('finance.dashboard'),
+            ),
+            'finance_receipt'
+        );
+
+        // Blue-tick notification to admin as well
+        foreach ($this->adminUsers() as $admin) {
+            try {
+                UserNotification::create([
+                    'user_id' => $admin->id,
+                    'type'    => 'info',
+                    'title'   => "Receipt Sent: {$transaction->transaction_code}",
+                    'message' => "{$amountStr} receipt for \"{$transaction->receiver_name}\" emailed to {$adminEmail}",
+                    'icon'    => 'fa-circle-check',
+                    'color'   => 'blue',
+                    'link'    => route('finance.history'),
+                    'is_read' => false,
+                    'sent_by' => Auth::id(),
+                ]);
+            } catch (\Throwable $e) {
+            }
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok'      => (bool) ($mailLog?->success ?? false),
+                'message' => ($mailLog?->success ?? false)
+                    ? "✅ Receipt emailed to {$adminEmail}"
+                    : '❌ Receipt email failed: ' . ($mailLog?->error_message ?? 'mail error'),
+            ]);
+        }
+
+        return back()->with(($mailLog?->success ?? false) ? 'success' : 'error',
+            ($mailLog?->success ?? false)
+                ? "✅ Receipt for {$transaction->transaction_code} emailed to {$adminEmail}."
+                : '❌ Receipt email failed: ' . ($mailLog?->error_message ?? 'mail error'));
     }
 
     /**
@@ -384,7 +720,7 @@ class FinanceController extends Controller
                     $staff->email,
                     $staff->name,
                     $staff->id,
-                    fn() => Mail::to($staff->email)->send(new SalaryPaidMail(
+                    fn() => new SalaryPaidMail(
                         staffName:   $staff->name,
                         period:      $request->period_label,
                         amount:      (string) $amount,
@@ -392,7 +728,7 @@ class FinanceController extends Controller
                         hoursWorked: (int) ceil($hours),
                         paidBy:      Auth::user()->name,
                         notes:       $request->notes ?? '',
-                    )),
+                    ),
                     'finance'
                 );
                 $salaryPayment->update(['mail_sent' => true]);
@@ -401,9 +737,14 @@ class FinanceController extends Controller
             }
         }
 
+        // Blue-tick payment notification to admins
+        $this->notifyAdminsOfPayment(
+            "Payment Processed: Staff Salary — {$staff->name}",
+            "Rs." . number_format($amount, 2) . " paid for {$request->period_label} salary ({$hours} days)"
+        );
+
         return back()->with('success', "✅ Staff Salary Payment of − ₹" . number_format($amount, 2) . " for {$staff->name} recorded! (Status: " . ucfirst($status) . ")");
     }
-
     /**
      * Add Client Income / Course Payment Details
      */
@@ -450,6 +791,12 @@ class FinanceController extends Controller
             $transaction->update(['status' => 'failed']);
             return back()->with('error', '❌ Client Payment Failed: ' . $e->getMessage());
         }
+
+        // Blue-tick payment notification to admins
+        $this->notifyAdminsOfPayment(
+            "Payment Processed: Client Income — {$request->client_name}",
+            "Rs." . number_format($amount, 2) . " paid for client payment" . ($request->notes ? " ({$request->notes})" : '')
+        );
 
         return back()->with('success', "✅ Client Income Payment of + ₹" . number_format($amount, 2) . " received from {$request->client_name}! (Status: " . ucfirst($status) . ")");
     }
@@ -653,9 +1000,7 @@ class FinanceController extends Controller
             $targetEmail,
             'AK Patel (Admin)',
             $user->id,
-            fn() => \Illuminate\Support\Facades\Mail::to($targetEmail)->send(
-                new \App\Mail\FinanceSheetMail($user->name, $data, $pdfBytes, $user->name)
-            ),
+            fn() => new \App\Mail\FinanceSheetMail($user->name, $data, $pdfBytes, $user->name),
             'finance_export'
         );
 
@@ -800,5 +1145,170 @@ class FinanceController extends Controller
         $mainAccount  = $this->getMainBankAccount();
 
         return view('finance.history', compact('transactions', 'accounts', 'mainAccount'));
+    }
+
+    /**
+     * Record a quick expense
+     */
+    public function recordExpense(Request $request)
+    {
+        $request->validate([
+            'description' => 'required|string|max:200',
+            'amount'      => 'required|numeric|gt:0',
+            'category'    => 'nullable|string|max:60',
+            'notes'       => 'nullable|string|max:500',
+        ]);
+
+        $amount      = (float) $request->amount;
+        $mainAccount = $this->getMainBankAccount();
+
+        $receiptNo = 'RCP-' . strtoupper(substr(md5(uniqid()), 0, 8));
+
+        $transaction = FinanceTransaction::create([
+            'transaction_code' => FinanceTransaction::generateCode(),
+            'transaction_type' => 'expense',
+            'flow_type'        => 'expense',
+            'from_account_id'  => $mainAccount->id,
+            'sender_name'      => 'Main Bank Account',
+            'receiver_name'    => $request->description,
+            'amount'           => $amount,
+            'status'           => 'pending',
+            'auto_approved'    => false,
+            'notes'            => $request->notes ?? "Quick Expense: {$request->description}",
+            'created_by'       => Auth::id(),
+        ]);
+
+        // Set category and receipt_number if columns exist
+        try {
+            $transaction->update([
+                'category'       => $request->category ?? 'general',
+                'receipt_number' => $receiptNo,
+            ]);
+        } catch (\Exception $e) {
+            // columns may not exist yet, ignore
+        }
+
+        try {
+            $this->processStatusUpdate($transaction, 'completed');
+        } catch (\Exception $e) {
+            $transaction->update(['status' => 'failed']);
+            return back()->with('error', '❌ Expense Recording Failed: ' . $e->getMessage());
+        }
+
+        // Blue-tick payment notification to admins
+        $this->notifyAdminsOfPayment(
+            "Payment Processed: {$request->description}",
+            "Rs." . number_format($amount, 2) . " paid for {$request->description}" . ($receiptNo ? " (Receipt: {$receiptNo})" : '')
+        );
+
+        return back()->with('success', "✅ Expense of −₹" . number_format($amount, 2) . " recorded! Receipt: {$receiptNo}");
+    }
+
+    /**
+     * Schedule an auto payment
+     */
+    public function autoSchedulePayment(Request $request)
+    {
+        $request->validate([
+            'receiver_name'   => 'required|string|max:150',
+            'amount'          => 'required|numeric|gt:0',
+            'schedule_type'   => 'required|in:daily,weekly,monthly',
+            'scheduled_at'    => 'required|date',
+            'notes'           => 'nullable|string|max:500',
+        ]);
+
+        $mainAccount = $this->getMainBankAccount();
+
+        $transaction = FinanceTransaction::create([
+            'transaction_code' => FinanceTransaction::generateCode(),
+            'transaction_type' => 'transfer',
+            'flow_type'        => 'expense',
+            'from_account_id'  => $mainAccount->id,
+            'sender_name'      => 'Main Bank Account (Scheduled)',
+            'receiver_name'    => $request->receiver_name,
+            'amount'           => (float) $request->amount,
+            'status'           => 'pending',
+            'auto_approved'    => true,
+            'notes'            => $request->notes ?? "Scheduled {$request->schedule_type} payment to {$request->receiver_name}",
+            'created_by'       => Auth::id(),
+        ]);
+
+        // Set scheduled fields if columns exist
+        try {
+            $transaction->update([
+                'is_scheduled'  => true,
+                'schedule_type' => $request->schedule_type,
+                'scheduled_at'  => $request->scheduled_at,
+            ]);
+        } catch (\Exception $e) {
+            // columns may not exist yet, ignore
+        }
+
+        return back()->with('success', "✅ Auto-Payment scheduled for {$request->receiver_name} — ₹" . number_format((float)$request->amount, 2) . " ({$request->schedule_type}).");
+    }
+
+    /**
+     * Financial Summary Report Page
+     */
+    public function report(Request $request)
+    {
+        $mainAccount  = $this->getMainBankAccount();
+        $accounts     = FinanceAccount::orderBy('id')->get();
+
+        $totalIncome = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'income')->where('transaction_type', '!=', 'transfer')->sum('amount');
+
+        $totalExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'expense')->where('transaction_type', '!=', 'deposit')->sum('amount');
+
+        $pendingAmount = (float) FinanceTransaction::where('status', 'pending')->sum('amount');
+        $pendingCount  = FinanceTransaction::where('status', 'pending')->count();
+
+        $monthlyIncome = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'income')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)
+            ->sum('amount');
+
+        $monthlyExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'expense')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)
+            ->sum('amount');
+
+        $salaryExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('transaction_type', 'salary')->sum('amount');
+
+        $clientIncome = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('transaction_type', 'client_payment')->sum('amount');
+
+        $recentTransactions = FinanceTransaction::with(['staff'])->latest()->take(10)->get();
+
+        $netProfit = $totalIncome - $totalExpenses;
+
+        return view('finance.report', compact(
+            'mainAccount', 'accounts', 'totalIncome', 'totalExpenses',
+            'pendingAmount', 'pendingCount', 'monthlyIncome', 'monthlyExpenses',
+            'salaryExpenses', 'clientIncome', 'recentTransactions', 'netProfit'
+        ));
+    }
+
+    /**
+     * Budget Management Page
+     */
+    public function budgets(Request $request)
+    {
+        $mainAccount  = $this->getMainBankAccount();
+        $accounts     = FinanceAccount::orderBy('id')->get();
+
+        $openingBal   = 200000.00;
+        $totalExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'expense')->sum('amount');
+        $totalIncome   = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'income')->sum('amount');
+
+        $remainingBudget = $mainAccount->balance;
+        $usedPercent     = $openingBal > 0 ? min(100, round(($totalExpenses / $openingBal) * 100, 1)) : 0;
+
+        return view('finance.budgets', compact(
+            'mainAccount', 'accounts', 'openingBal', 'totalExpenses',
+            'totalIncome', 'remainingBudget', 'usedPercent'
+        ));
     }
 }
