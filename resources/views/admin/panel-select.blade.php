@@ -19,21 +19,13 @@
         * { box-sizing: border-box; }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background: #f8fafc;
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 40%, #f8fafc 100%);
             min-height: 100vh;
             overflow-x: hidden;
             color: #0f172a;
         }
         .font-outfit { font-family: 'Outfit', sans-serif; }
-
-        .bg-mesh {
-            position: fixed; inset: 0; z-index: 0; pointer-events: none;
-            background:
-                radial-gradient(ellipse 70% 60% at 15% 15%, rgba(16,185,129,.12) 0%, transparent 60%),
-                radial-gradient(ellipse 60% 60% at 85% 85%, rgba(13,148,136,.08) 0%, transparent 60%),
-                radial-gradient(ellipse 50% 40% at 50% 50%, rgba(52,211,153,.06) 0%, transparent 60%),
-                #f8fafc;
-        }
+        .bg-mesh { display:none; }
 
         /* Role cards */
         .role-card {
@@ -289,7 +281,8 @@
 
                 {{-- ─ FINANCE DEPARTMENT ─ --}}
                 @if(Auth::user()->isAdmin() || Auth::user()->isFinance())
-                <div onclick="selectDepartment('finance', 'Finance Department', 'Payroll processing, salary payouts, transactions & monetary balance controls.', {{ Auth::user()->isFinance() || Auth::user()->isAdmin() ? 'true' : 'false' }})"
+                {{-- Finance ALWAYS requires password verification, even for finance users --}}
+                <div onclick="selectDepartment('finance', 'Finance Department', 'Payroll processing, salary payouts, transactions & monetary balance controls.', false)"
                      class="role-card card-finance au3">
                     <div class="flex items-center gap-4">
                         <div class="card-icon shadow-md shadow-amber-500/20"
