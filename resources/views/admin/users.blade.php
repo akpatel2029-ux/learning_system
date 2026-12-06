@@ -5,6 +5,36 @@
 @section('content')
 <div class="space-y-5">
 
+    {{-- Google Sheet Sync Bar --}}
+    <div class="glass rounded-2xl p-4 border border-green-200 bg-green-50/50 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-green-100 flex items-center justify-center">
+                <svg class="w-5 h-5 text-green-700" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-green-900">Google Sheet Sync</p>
+                <p class="text-xs text-green-700">Users are auto-synced on register/update/delete</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="https://docs.google.com/spreadsheets/d/1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM/edit"
+               target="_blank"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white border border-green-300 text-green-800 hover:bg-green-50 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Open Sheet
+            </a>
+            <form method="POST" action="{{ route('admin.users.sync-sheet') }}" class="inline">
+                @csrf
+                <button type="submit"
+                        onclick="return confirm('Sync all users to Google Sheet?')"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-green-600 text-white hover:bg-green-700 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                    Sync All Users
+                </button>
+            </form>
+        </div>
+    </div>
+
     {{-- Search & Filter Bar --}}
     <div class="glass rounded-2xl p-4 border border-emerald-100">
         <form method="GET" action="{{ route('admin.users') }}" class="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center">
@@ -19,6 +49,7 @@
                 <option value="student"    {{ request('role')==='student'    ? 'selected' : '' }}>Student</option>
                 <option value="instructor" {{ request('role')==='instructor' ? 'selected' : '' }}>Instructor</option>
                 <option value="staff"      {{ request('role')==='staff'      ? 'selected' : '' }}>Staff</option>
+                <option value="finance"    {{ request('role')==='finance'    ? 'selected' : '' }}>Finance</option>
                 <option value="admin"      {{ request('role')==='admin'      ? 'selected' : '' }}>Admin</option>
             </select>
             <select name="status" class="inp sm:w-40 font-bold text-xs h-10">
@@ -129,6 +160,8 @@
                                     <span class="badge badge-emerald">Instructor</span>
                                 @elseif($u->role === 'staff')
                                     <span class="badge badge-blue">Staff</span>
+                                @elseif($u->role === 'finance')
+                                    <span class="badge badge-amber">Finance</span>
                                 @else
                                     <span class="badge badge-green">Student</span>
                                 @endif
@@ -144,6 +177,17 @@
                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-900 transition">
                                         <i class="fa-solid fa-pen-to-square text-[9px]"></i> Edit
                                     </a>
+                                    @if($u->role !== 'admin' && !$u->is_blocked && Auth::user()->isAdmin())
+                                    <form method="POST" action="{{ route('admin.impersonate.start', $u) }}" class="inline">
+                                        @csrf
+                                        <button type="submit"
+                                                onclick="return confirm('Login as {{ addslashes($u->name) }}? You will be redirected to their dashboard view.')"
+                                                class="inline-flex items-center gap-1 text-[11px] font-bold text-violet-600 hover:text-violet-800 transition"
+                                                title="View site as this user">
+                                            <i class="fa-solid fa-eye text-[9px]"></i> Login As
+                                        </button>
+                                    </form>
+                                    @endif
                                     @if($u->email !== 'admin@gmail.com')
                                     <form method="POST" action="{{ route('admin.users.toggle-block', $u) }}" class="inline">
                                         @csrf
@@ -256,9 +300,27 @@
             </div>
         </div>
 
-        <div id="drawer-footer" class="pt-4 border-t border-slate-100 hidden flex gap-2">
-            <a id="u-edit-link" href="#" class="btn-primary flex-1 text-center py-2.5 text-xs">Edit User</a>
-            <button onclick="closeUserDrawer()" class="btn-secondary px-4 text-xs">Close</button>
+        <div id="drawer-footer" class="pt-4 border-t border-slate-100 hidden flex flex-col gap-2">
+            <div class="flex gap-2">
+                <a id="u-edit-link" href="#" class="btn-primary flex-1 text-center py-2.5 text-xs">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i> Edit User
+                </a>
+                <button onclick="closeUserDrawer()" class="btn-secondary px-4 text-xs">Close</button>
+            </div>
+            @if(Auth::user()->isAdmin())
+            <div id="login-as-container" class="hidden">
+                <form id="login-as-form" method="POST" action="">
+                    @csrf
+                    <button type="submit"
+                            onclick="return confirm('Switch to this user\'s view? You can return anytime from the banner.')"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs transition shadow-sm shadow-violet-500/25">
+                        <i class="fa-solid fa-eye"></i>
+                        <span>Login As This User</span>
+                        <span class="text-violet-300 text-[9px] font-normal ml-1">(View their experience)</span>
+                    </button>
+                </form>
+            </div>
+            @endif
         </div>
     </div>
 </div>
@@ -359,6 +421,17 @@
                 }
 
                 document.getElementById('u-edit-link').href = `/admin/users/${u.id}/edit`;
+
+                // Login As button — only for non-admin, non-blocked users
+                const loginAsContainer = document.getElementById('login-as-container');
+                if (loginAsContainer) {
+                    if (u.role !== 'admin' && !u.is_blocked) {
+                        loginAsContainer.classList.remove('hidden');
+                        document.getElementById('login-as-form').action = `/admin/users/${u.id}/impersonate`;
+                    } else {
+                        loginAsContainer.classList.add('hidden');
+                    }
+                }
             });
     }
     function closeUserDrawer() {
