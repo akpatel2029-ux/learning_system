@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin Hub') — Learning Curve</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,8 +12,15 @@
     <link rel="stylesheet" href="/css/interactions.css">
 
     <script>
-        document.documentElement.classList.remove('dark');
-        localStorage.setItem('color-theme', 'light');
+        // Dark mode — load from localStorage before page renders
+        (function() {
+            const saved = localStorage.getItem('lc-theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -129,6 +137,34 @@
         ::-webkit-scrollbar-track { background:transparent; }
         ::-webkit-scrollbar-thumb { background:#a7f3d0; border-radius:9999px; }
         ::-webkit-scrollbar-thumb:hover { background:#059669; }
+
+        /* ── Dark mode ── */
+        html.dark body { background-color: #0f172a !important; color: #e2e8f0; }
+        html.dark .sidebar-bg { background: #1e293b; border-right-color: #334155; }
+        html.dark .topbar { background: rgba(15,23,42,0.95) !important; border-bottom-color: #334155; }
+        html.dark .glass { background: #1e293b; border-color: #334155; }
+        html.dark .nav-item { color: #94a3b8; }
+        html.dark .nav-item:hover { color: #34d399; background: rgba(16,185,129,0.1); }
+        html.dark .nav-item.active { color: #34d399 !important; background: rgba(16,185,129,0.12); border-left-color: #10b981; }
+        html.dark .nav-item .nav-icon { color: #64748b; }
+        html.dark .nav-item:hover .nav-icon, html.dark .nav-item.active .nav-icon { color: #34d399; }
+        html.dark .inp { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+        html.dark .inp:focus { border-color: #10b981; }
+        html.dark .inp::placeholder { color: #475569; }
+        html.dark .section-label { color: #34d399; }
+        html.dark .btn-secondary { background: #1e293b; border-color: #334155; color: #34d399; }
+        html.dark .admin-table th { background: #1e293b; color: #34d399; border-bottom-color: #334155; }
+        html.dark .admin-table td { border-bottom-color: #1e293b; color: #cbd5e1; }
+        html.dark .admin-table tr:hover td { background: #1e293b; }
+        html.dark .bg-slate-50 { background-color: #0f172a !important; }
+        html.dark .bg-white { background-color: #1e293b !important; }
+        html.dark .border-slate-100, html.dark .border-slate-200 { border-color: #334155 !important; }
+        html.dark .text-slate-900 { color: #f1f5f9 !important; }
+        html.dark .text-slate-800 { color: #e2e8f0 !important; }
+        html.dark .text-slate-700 { color: #cbd5e1 !important; }
+        html.dark .text-slate-600 { color: #94a3b8 !important; }
+        html.dark .text-slate-500 { color: #64748b !important; }
+        html.dark .text-slate-400 { color: #475569 !important; }
     </style>
     @stack('styles')
 </head>
@@ -180,8 +216,22 @@
             <a href="{{ route('admin.mail-logs') }}" class="nav-item {{ request()->routeIs('admin.mail-logs*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-envelope-open-text"></i> Mail Logs
             </a>
+            <a href="{{ route('admin.inbox') }}" class="nav-item {{ request()->routeIs('admin.inbox*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-inbox"></i> Mail Inbox
+            </a>
             <a href="{{ route('admin.mail-compose') }}" class="nav-item {{ request()->routeIs('admin.mail-compose') || request()->routeIs('admin.mail-send') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-paper-plane"></i> Send Mail
+            </a>
+            <a href="{{ route('admin.notifications') }}" class="nav-item {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-bell text-indigo-500"></i> Push Notifications
+                @php
+                    $pendingNotifCount = \Illuminate\Support\Facades\Cache::remember('admin_unread_notif_count', 60, function() {
+                        try { return \App\Models\UserNotification::where('is_read', false)->count(); } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($pendingNotifCount > 0)
+                <span class="ml-auto text-[8px] font-black bg-indigo-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $pendingNotifCount }}</span>
+                @endif
             </a>
 
             <div class="my-3 border-t border-slate-100"></div>
@@ -190,9 +240,26 @@
             @if(Auth::user()->isAdmin())
             <a href="{{ route('admin.staff.index') }}" class="nav-item {{ request()->routeIs('admin.staff*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-user-tie"></i> Staff Admin
-                @php $staffCount = \Illuminate\Support\Facades\Cache::remember('sidebar_staff_count', 60, fn() => \App\Models\User::where('role','staff')->count()); @endphp
+                @php
+                    $staffCount = \Illuminate\Support\Facades\Cache::remember('sidebar_staff_count', 60, function() {
+                        try { return \App\Models\User::where('role','staff')->count(); } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
                 @if($staffCount > 0)
                 <span class="ml-auto text-[8px] font-black bg-emerald-600 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $staffCount }}</span>
+                @endif
+            </a>
+
+            {{-- Technical Support Team Panel --}}
+            <a href="{{ route('admin.tech.index') }}" class="nav-item {{ request()->routeIs('admin.tech*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-headset text-indigo-600"></i> Technical Team Panel
+                @php
+                    $techPending = \Illuminate\Support\Facades\Cache::remember('sidebar_tech_pending', 60, function() {
+                        try { return \Illuminate\Support\Facades\Schema::hasTable('technical_reports') ? \App\Models\TechnicalReport::whereIn('status', ['pending', 'in_progress', 'under_working'])->count() : 0; } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($techPending > 0)
+                <span class="ml-auto text-[8px] font-black bg-indigo-600 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $techPending }}</span>
                 @endif
             </a>
             <a href="{{ route('admin.attendance.index') }}" class="nav-item {{ request()->routeIs('admin.attendance*') ? 'active' : '' }}">
@@ -227,7 +294,11 @@
             </a>
             <a href="{{ route('admin.support.index') }}" class="nav-item {{ request()->routeIs('admin.support*') || request()->routeIs('admin.chat*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-headset"></i> Help & Support Center
-                @php $unread = \Illuminate\Support\Facades\Cache::remember('sidebar_unread_tickets', 30, fn() => \App\Models\SupportTicket::where('admin_read',false)->count()); @endphp
+                @php
+                    $unread = \Illuminate\Support\Facades\Cache::remember('sidebar_unread_tickets', 30, function() {
+                        try { return \App\Models\SupportTicket::where('admin_read',false)->count(); } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
                 @if($unread > 0)
                 <span class="ml-auto text-[8px] font-black bg-rose-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $unread }}</span>
                 @endif
@@ -236,32 +307,61 @@
             <a href="{{ route('finance.dashboard') }}" class="nav-item {{ request()->routeIs('finance*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-building-columns"></i> Finance Dept
             </a>
+            <a href="{{ route('admin.campus.index') }}" class="nav-item {{ request()->routeIs('admin.campus*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-graduation-cap text-emerald-500"></i> Campus Program
+                @php
+                    $campusPending = \Illuminate\Support\Facades\Cache::remember('campus_pending_count', 60, function() {
+                        try { return \App\Models\CampusStudent::where('status','pending')->count(); } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($campusPending > 0)
+                <span class="ml-auto text-[8px] font-black bg-emerald-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $campusPending }}</span>
+                @endif
+            </a>
+            <a href="{{ route('admin.colleges.index') }}" class="nav-item {{ request()->routeIs('admin.colleges*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-building-columns text-indigo-500"></i> College Accounts
+                @php
+                    $collegePending = \Illuminate\Support\Facades\Cache::remember('college_pending_count', 60, function() {
+                        try { return \App\Models\CollegeAdmin::where('status','pending')->count(); } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($collegePending > 0)
+                <span class="ml-auto text-[8px] font-black bg-indigo-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $collegePending }}</span>
+                @endif
+            </a>
+            <a href="{{ route('admin.staff.holidays.index') }}" class="nav-item {{ request()->routeIs('admin.staff.holidays*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-calendar-days text-sky-500"></i> Staff Holidays
+            </a>
             @endif
-
             <div class="my-3 border-t border-slate-100"></div>
             <p class="section-label px-2 mb-2">Live Stats</p>
 
             <div class="mx-1 rounded-2xl bg-emerald-50/60 border border-emerald-100 p-4 space-y-3">
+                @php
+                    try { $sUserCount   = \Illuminate\Support\Facades\Cache::remember('sidebar_user_count', 60, fn() => \App\Models\User::count()); } catch(\Throwable $e) { $sUserCount = '—'; }
+                    try { $sCourseCount = \Illuminate\Support\Facades\Cache::remember('sidebar_course_count', 60, fn() => \App\Models\Course::count()); } catch(\Throwable $e) { $sCourseCount = '—'; }
+                    try { $sPending     = \Illuminate\Support\Facades\Cache::remember('sidebar_pending_count', 30, fn() => \App\Models\TaskSubmission::where('status','pending')->count()); } catch(\Throwable $e) { $sPending = '—'; }
+                @endphp
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-2 text-slate-600">
                         <i class="fa-solid fa-users text-[10px] text-emerald-600"></i>
                         <span class="text-[10px] font-bold">Users</span>
                     </div>
-                    <span class="text-emerald-900 font-black text-sm font-outfit">{{ \Illuminate\Support\Facades\Cache::remember('sidebar_user_count', 60, fn() => \App\Models\User::count()) }}</span>
+                    <span class="text-emerald-900 font-black text-sm font-outfit">{{ $sUserCount }}</span>
                 </div>
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-2 text-slate-600">
                         <i class="fa-solid fa-book text-[10px] text-teal-600"></i>
                         <span class="text-[10px] font-bold">Courses</span>
                     </div>
-                    <span class="text-emerald-900 font-black text-sm font-outfit">{{ \Illuminate\Support\Facades\Cache::remember('sidebar_course_count', 60, fn() => \App\Models\Course::count()) }}</span>
+                    <span class="text-emerald-900 font-black text-sm font-outfit">{{ $sCourseCount }}</span>
                 </div>
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-2 text-amber-700">
                         <i class="fa-solid fa-clock text-[10px] text-amber-600"></i>
                         <span class="text-[10px] font-bold">Pending</span>
                     </div>
-                    <span class="text-amber-600 font-black text-sm font-outfit">{{ \Illuminate\Support\Facades\Cache::remember('sidebar_pending_count', 30, fn() => \App\Models\TaskSubmission::where('status','pending')->count()) }}</span>
+                    <span class="text-amber-600 font-black text-sm font-outfit">{{ $sPending }}</span>
                 </div>
             </div>
         </nav>
@@ -311,7 +411,7 @@
 
                 <!-- Maintenance Mode Quick Toggle Button -->
                 @php
-                    $isMaintActive = (bool) \App\Models\SiteSetting::get('maintenance_mode', false);
+                    try { $isMaintActive = (bool) \App\Models\SiteSetting::get('maintenance_mode', false); } catch(\Throwable $e) { $isMaintActive = false; }
                 @endphp
                 <form method="POST" action="{{ route('admin.settings.toggle-maintenance') }}" class="inline-block">
                     @csrf
@@ -346,6 +446,15 @@
                         title="Change Admin Password">
                     <i class="fa-solid fa-key text-emerald-600 text-xs"></i>
                     <span class="hidden sm:inline">Change Password</span>
+                </button>
+
+                <!-- Dark Mode Toggle -->
+                <button id="admin-theme-toggle" onclick="toggleDarkMode()"
+                        class="w-9 h-9 rounded-xl flex items-center justify-center transition border text-sm
+                               bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-600
+                               dark:bg-slate-700 dark:hover:bg-slate-600 dark:border-slate-600 dark:text-yellow-400"
+                        title="Toggle Dark / Light Mode">
+                    <i id="admin-theme-icon" class="fa-solid fa-moon"></i>
                 </button>
 
                 <!-- Quick Command Palette Button -->
@@ -527,10 +636,18 @@
             s.classList.toggle('-translate-x-full');
             b.classList.toggle('hidden');
         }
-        function toggleTheme() {
-            document.documentElement.classList.remove('dark');
-            localStorage.setItem('color-theme','light');
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('lc-theme', isDark ? 'dark' : 'light');
+            updateAdminThemeIcon();
         }
+        function updateAdminThemeIcon() {
+            const icon = document.getElementById('admin-theme-icon');
+            if (!icon) return;
+            icon.className = document.documentElement.classList.contains('dark')
+                ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+        document.addEventListener('DOMContentLoaded', updateAdminThemeIcon);
         function toggleCommandPalette() {
             const el = document.getElementById('cmd-palette-backdrop');
             el.classList.toggle('hidden');
@@ -601,15 +718,26 @@
             closeAdminExportModal();
 
             try {
+                // Always read CSRF token fresh from meta tag
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
                 const res = await fetch("{{ route('data.export.start') }}", {
                     method: 'POST',
                     headers: {
-                        'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                        'X-CSRF-TOKEN': csrfToken,
                         'Accept': 'application/json',
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ export_type: 'master_db_pdf', action: action })
                 });
+
+                // Session expired — reload to get fresh CSRF token
+                if (res.status === 419) {
+                    showToastNotice('⚠️ Session expired. Refreshing page...', 'error');
+                    setTimeout(() => window.location.reload(), 1500);
+                    return;
+                }
+
                 const data = await res.json();
                 if (data.ok) {
                     showToastNotice(data.message, 'success');
