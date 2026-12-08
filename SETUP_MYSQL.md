@@ -34,8 +34,37 @@ php artisan cache:clear
 php artisan storage:link
 ```
 
-## Step 6: Access the Site
-Open: http://localhost/a/lj/learning_system/public
+## Step 6: Start the Queue Worker (Required for Emails)
+Emails (welcome mail on registration, etc.) are now **queued** for faster response times.
+You must run the queue worker for emails to actually get sent:
+
+```
+php artisan queue:work --tries=3 --timeout=60
+```
+
+Keep this running in a separate terminal while the site is in use.
+To run it once and exit (useful for testing):
+```
+php artisan queue:work --once
+```
+
+## Mail Configuration (Resend — Live Server)
+
+Mail is configured via **Resend** (HTTP API, no SMTP ports needed).
+
+Set these in your live server `.env`:
+```
+MAIL_MAILER=resend
+RESEND_API_KEY=<your-resend-api-key>
+MAIL_FROM_ADDRESS="patoliyapatoliya5656@gmail.com"
+MAIL_FROM_NAME="Learning Curve"
+```
+
+Then run on server:
+```
+composer require resend/resend-laravel:^0.15.0
+php artisan config:clear
+```
 
 ## Seeded Accounts (created automatically by migrations)
 
