@@ -11,6 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust all proxies — required for Render/Cloudflare HTTPS detection
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             \App\Http\Middleware\CheckMaintenanceMode::class,
         ]);
@@ -19,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'main_admin' => \App\Http\Middleware\MainAdminMiddleware::class,
             'finance'    => \App\Http\Middleware\FinanceMiddleware::class,
             'staff'      => \App\Http\Middleware\StaffMiddleware::class,
+            'campus'     => \App\Http\Middleware\CampusMiddleware::class,
+            'college'    => \App\Http\Middleware\CollegeMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

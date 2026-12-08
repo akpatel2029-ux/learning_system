@@ -43,12 +43,15 @@ class AdminController extends Controller
                 'activity_today'    => ActivityLog::whereDate('created_at', today())->count(),
             ];
         });
-        $recentUsers = User::latest()->take(8)->get();
-        $recentSubmissions = TaskSubmission::with(['user', 'task.course'])
-            ->latest()
-            ->take(5)
-            ->get();
-        $recentActivity = ActivityLog::with('user')->latest()->take(6)->get();
+        $recentUsers = Cache::remember('admin_recent_users', 60, fn() =>
+            User::latest()->take(8)->get()
+        );
+        $recentSubmissions = Cache::remember('admin_recent_submissions', 60, fn() =>
+            TaskSubmission::with(['user', 'task.course'])->latest()->take(5)->get()
+        );
+        $recentActivity = Cache::remember('admin_recent_activity', 60, fn() =>
+            ActivityLog::with('user')->latest()->take(6)->get()
+        );
         return view('admin.dashboard', compact('stats', 'recentUsers', 'recentSubmissions', 'recentActivity'));
     }
 
@@ -197,11 +200,14 @@ class AdminController extends Controller
         $request->validate([
             'name'  => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,'.$user->id,
-            'role'  => 'required|in:student,instructor,admin,staff',
+            'role'  => 'required|in:student,instructor,admin,staff,finance',
         ]);
 
         $user->update($request->only('name', 'email', 'role'));
         ActivityLogger::log('user.updated', 'User', $user->id, $user->name, "Role: {$user->role}, Email: {$user->email}");
+
+        // Sync updated user to Google Sheet (non-blocking)
+        try { \App\Helpers\GoogleSheetHelper::syncUser($user->fresh(), 'update'); } catch (\Throwable $e) {}
 
         if ($request->filled('password')) {
             $request->validate(['password' => 'min:6']);
@@ -213,7 +219,7 @@ class AdminController extends Controller
                 $user->email,
                 $user->name,
                 $user->id,
-                fn() => Mail::to($user->email)->send(new PasswordChangedMail($user->name, now()->format('d M Y, h:i A'))),
+                fn() => new PasswordChangedMail($user->name, now()->format('d M Y, h:i A')),
                 'admin_action'
             );
         }
@@ -229,16 +235,20 @@ class AdminController extends Controller
 
         $userName  = $user->name;
         $userEmail = $user->email;
+        $userId    = $user->id;
 
         $user->delete();
         ActivityLogger::log('user.deleted', 'User', null, $userName, "Email: {$userEmail}");
+
+        // Sync deletion to Google Sheet (non-blocking)
+        try { \App\Helpers\GoogleSheetHelper::deleteUser($userId, $userEmail); } catch (\Throwable $e) {}
         // Send account deletion notification email
         MailLogger::log(
             'account_deleted',
             $userEmail,
             $userName,
             null,
-            fn() => Mail::to($userEmail)->send(new AccountDeletedMail($userName, $userEmail)),
+            fn() => new AccountDeletedMail($userName, $userEmail),
             'admin_action'
         );
 
@@ -434,31 +444,59 @@ class AdminController extends Controller
 
         if ($user->is_blocked) {
             ActivityLogger::log('user.blocked', 'User', $user->id, $user->name);
+            // Sync to Google Sheet (non-blocking)
+            try { \App\Helpers\GoogleSheetHelper::syncUser($user->fresh(), 'update'); } catch (\Throwable $e) {}
             // User was just blocked — send blocked notification
             MailLogger::log(
                 'account_blocked',
                 $user->email,
                 $user->name,
                 $user->id,
-                fn() => Mail::to($user->email)->send(new AccountBlockedMail($user->name, $user->email)),
+                fn() => new AccountBlockedMail($user->name, $user->email),
                 'admin_action'
             );
             $msg = 'User blocked and notified via email.';
         } else {
             ActivityLogger::log('user.unblocked', 'User', $user->id, $user->name);
+            // Sync to Google Sheet (non-blocking)
+            try { \App\Helpers\GoogleSheetHelper::syncUser($user->fresh(), 'update'); } catch (\Throwable $e) {}
             // User was just unblocked — send restored notification
             MailLogger::log(
                 'account_unblocked',
                 $user->email,
                 $user->name,
                 $user->id,
-                fn() => Mail::to($user->email)->send(new AccountUnblockedMail($user->name, $user->email)),
+                fn() => new AccountUnblockedMail($user->name, $user->email),
                 'admin_action'
             );
             $msg = 'User unblocked and notified via email.';
         }
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * Sync full DB to Google Sheet (admin triggered)
+     */
+    public function syncAllToSheet()
+    {
+        try {
+            $results = \App\Helpers\GoogleSheetHelper::syncFullDB();
+            $total   = collect($results)->filter(fn($v) => is_int($v))->sum();
+            $summary = collect($results)->map(fn($v, $k) => "{$k}:{$v}")->implode(', ');
+            ActivityLogger::log('admin.sheet_sync', 'Sheet', null, 'Google Sheet', "Synced {$total} records — {$summary}");
+            return back()->with('success', "✅ Full DB synced to Google Sheet! ({$total} total records across " . count($results) . " sheets)");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Google Sheet sync failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Redirect to Google Sheet
+     */
+    public function sheetLink()
+    {
+        return redirect('https://docs.google.com/spreadsheets/d/1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM/edit');
     }
 
     /**

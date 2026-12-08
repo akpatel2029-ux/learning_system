@@ -11,7 +11,15 @@ class CheckMaintenanceMode
 {
     public function handle(Request $request, Closure $next)
     {
-        $isMaintenance = (bool) SiteSetting::get('maintenance_mode', false);
+        try {
+            // Cache maintenance mode — avoids DB hit on every single request
+            $isMaintenance = (bool) \Illuminate\Support\Facades\Cache::remember(
+                'setting_maintenance_mode', 60,
+                fn() => SiteSetting::get('maintenance_mode', false)
+            );
+        } catch (\Throwable $e) {
+            return $next($request);
+        }
 
         if ($isMaintenance) {
             $user = Auth::user();
@@ -21,8 +29,20 @@ class CheckMaintenanceMode
                 return $next($request);
             }
 
-            // Allow login / admin auth routes so staff/admins can sign in
-            if ($request->is('admin*') || $request->is('login') || $request->is('logout')) {
+            // Allow login / auth routes so admins, staff, finance, campus, and college users can sign in
+            if (
+                $request->is('admin*')
+                || $request->is('login')
+                || $request->is('logout')
+                || $request->is('staff/login')
+                || $request->is('staff/logout')
+                || $request->is('finance/login')
+                || $request->is('finance/logout')
+                || $request->is('campus/login')
+                || $request->is('campus/logout')
+                || $request->is('college/login')
+                || $request->is('college/logout')
+            ) {
                 return $next($request);
             }
 

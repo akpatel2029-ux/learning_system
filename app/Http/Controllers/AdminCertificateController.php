@@ -123,9 +123,7 @@ class AdminCertificateController extends Controller
             $user->email,
             $user->name,
             $user->id,
-            fn() => Mail::to($user->email)->send(
-                new CourseCertificateMail($user, $course, $completedDate, $certificateUrl)
-            ),
+            fn() => new CourseCertificateMail($user, $course, $completedDate, $certificateUrl),
             'admin:resend'
         );
 

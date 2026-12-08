@@ -42,6 +42,18 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'campus' => [
+            'driver' => 'session',
+            'provider' => 'campus_students',
+        ],
+        'college' => [
+            'driver' => 'session',
+            'provider' => 'college_admins',
+        ],
+        'staff' => [
+            'driver' => 'session',
+            'provider' => 'staff',
+        ],
     ],
 
     /*
@@ -66,11 +78,18 @@ return [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
         ],
-
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        'campus_students' => [
+            'driver' => 'eloquent',
+            'model' => \App\Models\CampusStudent::class,
+        ],
+        'college_admins' => [
+            'driver' => 'eloquent',
+            'model' => \App\Models\CollegeAdmin::class,
+        ],
+        'staff' => [
+            'driver' => 'eloquent',
+            'model' => env('AUTH_MODEL', User::class),
+        ],
     ],
 
     /*

@@ -30,8 +30,8 @@
 
 <div class="container">
   <div class="header">
-    <h1>📊 Official User Data & Learning Sheet</h1>
-    <p>Learning Curve LMS — Complete Personal Data Summary</p>
+    <h1>Official User Data &amp; Learning Sheet</h1>
+    <p>Learning Curve LMS - Complete Personal Data Summary</p>
   </div>
 
   <div class="body">
@@ -42,7 +42,7 @@
 
     <!-- 1. ACCOUNT PROFILE -->
     <div class="section">
-      <div class="section-title">👤 Account Profile Details</div>
+      <div class="section-title">Account Profile Details</div>
       <div class="card">
         <table style="width: 100%; font-size: 12px;">
           <tr><td style="color:#64748b; font-weight:600; padding:3px 0; width:40%;">Full Name:</td><td style="font-weight:700; text-align:right;">{{ $student->name }}</td></tr>
@@ -56,7 +56,7 @@
 
     <!-- 2. ENROLLED COURSES -->
     <div class="section">
-      <div class="section-title">📚 Enrolled Courses Summary ({{ count($reportData['courses']) }})</div>
+      <div class="section-title">Enrolled Courses Summary ({{ count($reportData['courses']) }})</div>
       @if(count($reportData['courses']) > 0)
         <table class="item-table">
           <thead>
@@ -87,7 +87,7 @@
 
     <!-- 3. ASSIGNMENTS & SUBMISSIONS -->
     <div class="section">
-      <div class="section-title">📑 Task Submissions & Grades ({{ count($reportData['submissions']) }})</div>
+      <div class="section-title">Task Submissions &amp; Grades ({{ count($reportData['submissions']) }})</div>
       @if(count($reportData['submissions']) > 0)
         <table class="item-table">
           <thead>
@@ -123,7 +123,7 @@
     <!-- 4. SUPPORT TICKETS -->
     @if(isset($reportData['tickets']) && count($reportData['tickets']) > 0)
     <div class="section">
-      <div class="section-title">🎫 Support Tickets History ({{ count($reportData['tickets']) }})</div>
+      <div class="section-title">Support Tickets History ({{ count($reportData['tickets']) }})</div>
       <table class="item-table">
         <thead>
           <tr>
@@ -150,7 +150,7 @@
     <!-- 5. RECENT ACTIVITY AUDIT LOG -->
     @if(isset($reportData['activity_logs']) && count($reportData['activity_logs']) > 0)
     <div class="section">
-      <div class="section-title">🕒 Security & Activity Audit Trail</div>
+      <div class="section-title">Security &amp; Activity Audit Trail</div>
       <table class="item-table">
         <thead>
           <tr>
@@ -176,7 +176,7 @@
 
   <div class="footer">
     Report sheet generated securely on {{ date('d F Y, h:i A') }} for account <strong>{{ $student->email }}</strong>.<br>
-    © {{ date('Y') }} Learning Curve LMS. All rights reserved.
+    &copy; {{ date('Y') }} Learning Curve LMS. All rights reserved.
   </div>
 </div>
 

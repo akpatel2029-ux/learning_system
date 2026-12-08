@@ -2,89 +2,95 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{ $mailSubject }} — Learning Curve</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#0f0025}
-  .outer{padding:32px 16px}
-  .wrap{max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-  .bar-top{height:5px;background:linear-gradient(90deg,#c026d3,#7c3aed,#4f46e5,#0ea5e9,#10b981)}
-  .bar-bot{height:5px;background:linear-gradient(90deg,#10b981,#0ea5e9,#4f46e5,#7c3aed,#c026d3)}
-
-  .hd{background:linear-gradient(135deg,#3b0764 0%,#6d28d9 50%,#7c3aed 100%);padding:44px 40px 36px;text-align:center;position:relative;overflow:hidden}
-  .hd::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.07)}
-  .hd::after{content:'';position:absolute;bottom:-30px;left:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.05)}
-  .hd-icon{width:72px;height:72px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.28);border-radius:20px;display:inline-flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:18px;position:relative;z-index:1}
-  .hd h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:-.3px;position:relative;z-index:1;word-break:break-word}
-  .hd p{color:rgba(255,255,255,.78);font-size:13.5px;margin-top:7px;position:relative;z-index:1}
-  .badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);color:#fff;padding:4px 16px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:14px;position:relative;z-index:1}
-
-  .bd{padding:36px 40px 28px}
-  .greet{font-size:19px;font-weight:800;color:#1a0535;margin-bottom:18px}
-
-  /* Message content area */
-  .msg-body{font-size:14.5px;color:#374151;line-height:1.9;white-space:pre-wrap;word-break:break-word}
-
-  .divider{height:1px;background:linear-gradient(90deg,transparent,#e5e7eb,transparent);margin:24px 0}
-
-  .cta-wrap{text-align:center;margin:28px 0 20px}
-  .cta{display:inline-block;background:linear-gradient(135deg,#6d28d9,#7c3aed);color:#fff;text-decoration:none;font-size:14.5px;font-weight:800;padding:15px 44px;border-radius:14px;box-shadow:0 6px 20px rgba(109,40,217,.35)}
-
-  .notice{background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:14px;padding:14px 20px;margin:20px 0;font-size:12.5px;color:#5b21b6;line-height:1.7}
-
-  .ft{background:#1a0535;padding:28px 40px;text-align:center}
-  .ft-brand{font-size:17px;font-weight:900;color:#fff;margin-bottom:6px}
-  .ft-brand span{color:#c084fc}
-  .ft-sub{font-size:11.5px;color:#94a3b8;line-height:1.7}
-  .ft-links{margin-top:12px}
-  .ft-links a{color:#a78bfa;font-size:11.5px;text-decoration:none;margin:0 10px}
-
-  @media(max-width:600px){.hd,.bd,.ft{padding-left:22px;padding-right:22px}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ $mailSubject }} - Learning Curve</title>
 </head>
-<body>
-<div class="outer">
-<div class="wrap">
-  <div class="bar-top"></div>
+<body style="margin:0;padding:0;background-color:#f1f5f9;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
 
-  <div class="hd">
-    <div class="hd-icon">📨</div>
-    <h1>{{ $mailSubject }}</h1>
-    <p>Message from Learning Curve Admin</p>
-    <div class="badge">📬 Direct Message</div>
-  </div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+<tr>
+<td align="center" style="padding:24px 12px;">
 
-  <div class="bd">
-    <p class="greet">Hello, {{ $recipientName }}!</p>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#ffffff;">
 
-    <div class="msg-body">{{ $messageBody }}</div>
+  {{-- ===== HEADER (blue) ===== --}}
+  <tr>
+    <td bgcolor="#2563eb" style="background-color:#2563eb;padding:28px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="52" style="vertical-align:middle;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td bgcolor="#ffffff" width="44" height="44" align="center" valign="middle" style="background-color:#ffffff;width:44px;height:44px;border-radius:10px;color:#2563eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;">LC</td>
+              </tr>
+            </table>
+          </td>
+          <td style="vertical-align:middle;padding-left:14px;">
+            <span style="color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;">Learning Curve</span><br>
+            <span style="color:#bfdbfe;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Message from Admin</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
 
-    @if($ctaLabel && $ctaUrl)
-    <div class="cta-wrap">
-      <a href="{{ $ctaUrl }}" class="cta">{{ $ctaLabel }}</a>
-    </div>
-    @endif
+  {{-- ===== BODY ===== --}}
+  <tr>
+    <td style="padding:36px 40px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="display:inline-block;background-color:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:4px;">[INFO] Direct Message</span>
+      <h1 style="margin:16px 0 8px;font-size:22px;line-height:1.3;color:#0f172a;">{{ $mailSubject }}</h1>
+      <p style="margin:0 0 8px;font-size:14px;color:#475569;">Hello, {{ $recipientName }}!</p>
+      <div style="font-size:15px;line-height:1.8;color:#334155;white-space:pre-wrap;word-break:break-word;">{{ $messageBody }}</div>
+    </td>
+  </tr>
 
-    <div class="divider"></div>
+  {{-- ===== NOTICE ===== --}}
+  <tr>
+    <td style="padding:24px 40px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+        <tr>
+          <td style="padding:14px 20px;font-size:12.5px;line-height:1.7;color:#475569;">
+            This message was sent directly by the <strong>Learning Curve</strong> platform administrator.
+            Please do not reply to this email. If you have questions, log in to your account and use the help section.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
 
-    <div class="notice">
-      📌 This message was sent directly by the <strong>Learning Curve</strong> platform administrator.
-      Please do not reply to this email. If you have questions, log in to your account and use the help section.
-    </div>
-  </div>
+  {{-- ===== CTA ===== --}}
+  <tr>
+    <td align="center" style="padding:24px 40px 32px;">
+      @if($ctaLabel && $ctaUrl)
+      <a href="{{ $ctaUrl }}" style="display:inline-block;background-color:#2563eb;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:6px;">{{ $ctaLabel }}</a>
+      @else
+      <a href="{{ config('app.url') }}/dashboard" style="display:inline-block;background-color:#2563eb;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:6px;">Go to My Dashboard</a>
+      @endif
+    </td>
+  </tr>
 
-  <div class="bar-bot"></div>
+  {{-- ===== FOOTER ===== --}}
+  <tr>
+    <td bgcolor="#0f172a" style="background-color:#0f172a;padding:28px 40px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="color:#ffffff;font-size:15px;font-weight:700;">Learning Curve</span>
+      <span style="color:#334155;"> &nbsp;|&nbsp; </span>
+      <span style="color:#94a3b8;font-size:13px;">LJ University</span>
+      <span style="color:#334155;"> &nbsp;|&nbsp; </span>
+      <span style="color:#94a3b8;font-size:13px;">&copy; {{ date('Y') }}</span>
+      <div style="margin-top:14px;">
+        <a href="{{ config('app.url') }}" style="color:#34d399;font-size:12px;text-decoration:none;">Home</a>
+        <span style="color:#334155;"> &nbsp;&middot;&nbsp; </span>
+        <a href="{{ config('app.url') }}/dashboard" style="color:#34d399;font-size:12px;text-decoration:none;">Dashboard</a>
+        <span style="color:#334155;"> &nbsp;&middot;&nbsp; </span>
+        <a href="{{ config('app.url') }}/courses" style="color:#34d399;font-size:12px;text-decoration:none;">Courses</a>
+      </div>
+    </td>
+  </tr>
 
-  <div class="ft">
-    <div class="ft-brand">Learning <span>Curve</span></div>
-    <div class="ft-sub">© {{ date('Y') }} Learning Curve. All rights reserved.</div>
-    <div class="ft-links">
-      <a href="{{ config('app.url') }}">Home</a>
-      <a href="{{ config('app.url') }}/dashboard">Dashboard</a>
-    </div>
-  </div>
-</div>
-</div>
+</table>
+
+</td>
+</tr>
+</table>
 </body>
 </html>

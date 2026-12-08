@@ -146,6 +146,7 @@
     document.getElementById('transfer-chat-backdrop').classList.add('hidden');
   }
 </script>
+@endpush
 
 @push('scripts')
 <script>
@@ -183,15 +184,23 @@
     return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
+  const chatSendUrl  = "{{ request()->routeIs('staff.*') ? route('staff.chat.send', $sessionId) : route('admin.chat.send', $sessionId) }}";
+  const chatPollUrl  = "{{ request()->routeIs('staff.*') ? route('staff.chat.poll', $sessionId) : route('admin.chat.poll', $sessionId) }}";
+  const chatCloseUrl = "{{ request()->routeIs('staff.*') ? route('staff.chat.close', $sessionId) : route('admin.chat.close', $sessionId) }}";
+
   // Send message
   function sendMsg() {
     const input = document.getElementById('msg-input');
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
-    fetch(`/admin/chat/${sessionId}/send`, {
+    fetch(chatSendUrl, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+      },
       body: JSON.stringify({ message: msg })
     }).then(r => r.json()).then(d => {
       if (d.ok) poll();
@@ -200,22 +209,25 @@
 
   // Poll for new messages
   function poll() {
-    fetch(`/admin/chat/${sessionId}/poll?since=${lastTs}`)
+    fetch(`${chatPollUrl}?since=${lastTs}`, { headers: { 'Accept': 'application/json' } })
       .then(r => r.json())
       .then(d => {
-        d.messages.forEach(m => {
+        (d.messages || []).forEach(m => {
           if (m.ts > lastTs) appendMsg(m);
         });
-        if (d.messages.length) lastTs = d.messages[d.messages.length - 1].ts;
+        if (d.messages && d.messages.length) lastTs = d.messages[d.messages.length - 1].ts;
       });
   }
 
   // Close chat
   function closeChat() {
     if (!confirm('Close this chat session?')) return;
-    fetch(`/admin/chat/${sessionId}/close`, {
+    fetch(chatCloseUrl, {
       method: 'POST',
-      headers: {'X-CSRF-TOKEN': '{{ csrf_token() }}'}
+      headers: {
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+      }
     }).then(() => window.location.reload());
   }
 

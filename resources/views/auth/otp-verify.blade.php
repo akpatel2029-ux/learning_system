@@ -9,7 +9,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link rel="stylesheet" href="/css/interactions.css">
 <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f0fdf4; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient(135deg,#f0fdf4 0%,#ecfdf5 100%); }
+    nav{background:rgba(255,255,255,0.95)!important;}
+    nav a,nav span{color:#1e293b!important;}
     .otp-input {
         width: 48px; height: 56px;
         text-align: center; font-size: 22px; font-weight: 800;

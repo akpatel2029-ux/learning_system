@@ -12,38 +12,11 @@
 
     <div class="loader-card">
 
-        {{-- Learning Curve Real Logo with Orbit Animation --}}
+        {{-- Learning Curve Logo — uses actual favicon.svg (no spinning ring circles) --}}
         <div class="lc-logo-wrap">
-            {{-- Sparkle dots in orbit --}}
-            <span class="lc-sparkle"></span>
-            <span class="lc-sparkle"></span>
-            <span class="lc-sparkle"></span>
-
-            {{-- Orbit rings --}}
-            <div class="lc-orbit-ring"></div>
-            <div class="lc-orbit-ring-2"></div>
-
-            {{-- REAL Logo Box — exact favicon.svg replica --}}
+            {{-- REAL website logo via <img> tag pointing to favicon.svg --}}
             <div class="lc-logo-box">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="44" height="44">
-                    <defs>
-                        <linearGradient id="lc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#4f46e5"/>
-                            <stop offset="100%" stop-color="#7c3aed"/>
-                        </linearGradient>
-                    </defs>
-                    <!-- Background rounded square -->
-                    <rect x="0" y="0" width="120" height="120" rx="32" fill="url(#lc-grad)"/>
-                    <!-- Mortarboard diamond -->
-                    <path d="M60,35 L95,50 L60,65 L25,50 Z" fill="#ffffff"/>
-                    <!-- Cap base/neck -->
-                    <path d="M42,57.8 L42,70 C42,76 48,80 60,80 C72,80 78,76 78,70 L78,57.8 L60,65.5 Z" fill="#ffffff" opacity="0.9"/>
-                    <!-- Learning curve swoosh -->
-                    <path d="M20,95 C45,105 75,105 100,95 C85,90 60,92 40,88 Z" fill="#ffffff" opacity="0.7"/>
-                    <!-- Tassel string + ball -->
-                    <path d="M60,50 L85,62 L85,75" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    <circle cx="85" cy="77" r="3.5" fill="#ffffff"/>
-                </svg>
+                <img src="/favicon.svg" alt="Learning Curve" width="44" height="44">
             </div>
         </div>
 

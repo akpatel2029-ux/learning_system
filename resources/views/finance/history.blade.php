@@ -155,6 +155,7 @@
             <th>Amount</th>
             <th>Notes</th>
             <th>Status</th>
+            <th class="no-print text-center">Receipt</th>
             <th class="no-print text-right">Update</th>
           </tr>
         </thead>
@@ -197,6 +198,15 @@
               <span class="badge {{ $statusBadges[$t->status] ?? 'badge-gray' }}">
                 {{ ucfirst($t->status) }}
               </span>
+            </td>
+            <td class="text-center no-print">
+              <form method="POST" action="{{ route('finance.transactions.email-receipt', $t) }}">
+                @csrf
+                <button type="submit" title="Send Receipt via Email"
+                        class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 transition">
+                  <i class="fa-solid fa-envelope"></i> Email
+                </button>
+              </form>
             </td>
             <td class="text-right no-print">
               <form method="POST" action="{{ route('finance.transactions.status', $t) }}" class="inline">

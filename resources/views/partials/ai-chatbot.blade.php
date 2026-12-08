@@ -51,27 +51,42 @@
                 </div>
                 <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none p-3 shadow-sm text-xs text-slate-700 max-w-[85%] leading-relaxed">
                     <p class="font-bold text-slate-900 mb-1">Hello {{ Auth::check() ? Auth::user()->name : 'there' }}! 👋</p>
+                    @if(Auth::check() && Auth::user()->isAdmin())
+                    <p>Ask me about users, courses, campus, analytics, staff, finance exports, support tickets, or system settings.</p>
+                    @elseif(Auth::check() && Auth::user()->isStaff())
+                    <p>Ask me about attendance, support tickets, salary, live chat, tech reports, or the game zone.</p>
+                    @elseif(Auth::check() && Auth::user()->isFinance())
+                    <p>Ask me about salary processing, transactions, scheduled payments, reports, or budgets.</p>
+                    @else
                     <p>Ask me anything about courses, assignments, certificates, or demo certificates! I reply instantly.</p>
+                    @endif
                 </div>
             </div>
 
             {{-- Quick Starter Pills --}}
             <div id="ai-quick-pills" class="flex flex-wrap gap-1.5 pl-9">
-                <button onclick="sendQuickPrompt('Show me demo certificates')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">
-                    📜 Demo Certificates
-                </button>
-                <button onclick="sendQuickPrompt('Download my data report')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">
-                    📥 Download/Email Data
-                </button>
-                <button onclick="sendQuickPrompt('How do I earn a certificate?')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">
-                    🎓 Certificate Guide
-                </button>
-                <button onclick="sendQuickPrompt('How is my course progress?')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">
-                    📊 My Progress
-                </button>
-                <button onclick="sendQuickPrompt('I want to talk to human support')" class="px-2.5 py-1 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] border border-slate-300 transition">
-                    💬 Talk to Agent
-                </button>
+                @if(Auth::check() && Auth::user()->isAdmin())
+                <button onclick="sendQuickPrompt('User management')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">👥 Users</button>
+                <button onclick="sendQuickPrompt('Campus program')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🎓 Campus</button>
+                <button onclick="sendQuickPrompt('College management')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🏛️ Colleges</button>
+                <button onclick="sendQuickPrompt('Analytics and reports')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">📊 Analytics</button>
+                @elseif(Auth::check() && Auth::user()->isStaff())
+                <button onclick="sendQuickPrompt('Attendance clock in')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🕐 Attendance</button>
+                <button onclick="sendQuickPrompt('Support tickets')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🎫 Tickets</button>
+                <button onclick="sendQuickPrompt('My salary')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">💰 Salary</button>
+                <button onclick="sendQuickPrompt('Technical reports')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🔧 Tech Reports</button>
+                @elseif(Auth::check() && Auth::user()->isFinance())
+                <button onclick="sendQuickPrompt('Process salary')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">💰 Pay Salary</button>
+                <button onclick="sendQuickPrompt('Transaction history')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">📋 Transactions</button>
+                <button onclick="sendQuickPrompt('Finance report')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">📊 Reports</button>
+                <button onclick="sendQuickPrompt('Scheduled payments')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🔁 Scheduled</button>
+                @else
+                <button onclick="sendQuickPrompt('Show me demo certificates')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">📜 Demo Certificates</button>
+                <button onclick="sendQuickPrompt('Download my data report')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">📥 Download Data</button>
+                <button onclick="sendQuickPrompt('How do I earn a certificate?')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">🎓 Certificate Guide</button>
+                <button onclick="sendQuickPrompt('How is my course progress?')" class="px-2.5 py-1 rounded-full bg-emerald-100/70 hover:bg-emerald-200/80 text-emerald-800 font-bold text-[10px] border border-emerald-200 transition">📊 My Progress</button>
+                <button onclick="sendQuickPrompt('I want to talk to human support')" class="px-2.5 py-1 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] border border-slate-300 transition">💬 Talk to Agent</button>
+                @endif
             </div>
 
         </div>
@@ -127,7 +142,7 @@ async function triggerEmailData(btn) {
         const res = await fetch("{{ route('profile.data.email') }}", {
             method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 'Accept': 'application/json'
             }
         });
@@ -200,7 +215,7 @@ async function sendAiMessage() {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 'Accept': 'application/json'
             },
             body: JSON.stringify({ message: msg })

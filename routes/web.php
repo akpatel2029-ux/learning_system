@@ -47,6 +47,13 @@ Route::get('/sys-status', function () {
         'college_exam_questions' => in_array('college_exam_questions', $tables),
         'college_exam_attempts' => in_array('college_exam_attempts', $tables),
         'college_exam_answers'  => in_array('college_exam_answers', $tables),
+        'campus_students.college_admin_id (backfilled)' => in_array('campus_students', $tables) &&
+            (function() use ($db) {
+                try {
+                    $unlinked = $db->selectOne("SELECT COUNT(*) as c FROM campus_students WHERE college_admin_id IS NULL AND college_name IS NOT NULL");
+                    return ($unlinked->c ?? 0) == 0;
+                } catch(\Throwable $e) { return false; }
+            })(),
     ];
 
     // Which migrations have run
@@ -85,7 +92,7 @@ Route::get('/sys-status', function () {
     $html .= '<p>Generated: ' . now()->toDateTimeString() . ' | DB Driver: <b>' . $driver . '</b></p>';
 
     // Action buttons
-    $html .= '<p><a class="btn" href="/run-campus-setup">&#x26A1; RUN CAMPUS TABLE SETUP NOW</a> <a class="btn" href="/run-exam-setup" style="background:#7c3aed;">&#x1F4DD; RUN EXAM SYSTEM SETUP</a></p>';
+    $html .= '<p><a class="btn" href="/run-campus-setup">&#x26A1; RUN CAMPUS TABLE SETUP NOW</a> <a class="btn" href="/run-exam-setup" style="background:#7c3aed;">&#x1F4DD; RUN EXAM SYSTEM SETUP</a> <a class="btn" href="/run-fix-campus-college" style="background:#0d9488;">&#x1F527; FIX CAMPUS+COLLEGE (Full)</a></p>';
 
     $html .= '<h2>Config</h2><table><tr><th>Key</th><th>Value</th></tr>';
     foreach ($cfg as $k => $v) $html .= "<tr><td>$k</td><td>$v</td></tr>";
@@ -331,23 +338,23 @@ Route::get('/run-campus-setup', function () {
 
     // 5c. scheduled_payments (auto payments)
     $run('scheduled_payments table', function() use ($db) {
-        $db->statement('CREATE TABLE IF NOT EXISTS scheduled_payments (
+        $db->statement("CREATE TABLE IF NOT EXISTS scheduled_payments (
             id BIGSERIAL PRIMARY KEY,
             name VARCHAR(200) NOT NULL,
             amount DECIMAL(12,2) NOT NULL DEFAULT 0,
             day_of_month SMALLINT NOT NULL DEFAULT 1,
-            payment_time TIME,
+            payment_time VARCHAR(5) NOT NULL DEFAULT '09:00',
             recipient VARCHAR(255),
             description TEXT,
             recurring BOOLEAN NOT NULL DEFAULT true,
-            category VARCHAR(60) DEFAULT \'other\',
+            category VARCHAR(60) DEFAULT 'other',
             is_active BOOLEAN NOT NULL DEFAULT true,
             last_run_at TIMESTAMP,
-            next_run_at TIMESTAMP,
+            next_run_date DATE,
             created_by BIGINT,
             created_at TIMESTAMP,
             updated_at TIMESTAMP
-        )');
+        )");
     });
 
     // 6. Mark all campus migrations as done in migrations table so artisan doesn't retry
@@ -799,7 +806,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/announcements/{a}/toggle',                     [App\Http\Controllers\AnnouncementController::class, 'toggle'])->name('announcements.toggle');
 
     // Ads Management
-    Route::resource('ads', AdminAdController::class);
+    Route::resource('ads', AdminAdController::class)->except(['show']);
     Route::post('/ads/{ad}/toggle',                              [AdminAdController::class, 'toggle'])->name('ads.toggle');
 
     // Mail Logs & Direct Mail
@@ -965,17 +972,174 @@ Route::middleware(['auth', 'finance'])->prefix('finance')->name('finance.')->gro
     Route::get('/budgets',                              [\App\Http\Controllers\FinanceController::class, 'budgets'])->name('budgets');
 });
 
+// ── College & Campus Full DB Setup ──────────────────────────────────────────
+Route::get('/run-college-setup', function () {
+    $db  = \Illuminate\Support\Facades\DB::connection();
+    $log = [];
+    $run = function(string $label, callable $fn) use (&$log) {
+        try { $fn(); $log[] = "✅ $label"; } catch (\Throwable $e) { $log[] = "❌ $label — " . $e->getMessage(); }
+    };
+
+    // 1. college_admins
+    $run('college_admins table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_admins (
+            id BIGSERIAL PRIMARY KEY,
+            college_name VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL,
+            phone VARCHAR(255),
+            address VARCHAR(500),
+            website VARCHAR(255),
+            logo VARCHAR(255),
+            contact_person VARCHAR(255),
+            domain VARCHAR(255),
+            status VARCHAR(50) NOT NULL DEFAULT 'pending',
+            notes TEXT,
+            remember_token VARCHAR(100),
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )");
+    });
+
+    // 2. campus_students — ensure college_admin_id exists
+    $run('campus_students.college_admin_id', function() use ($db) {
+        $db->statement("ALTER TABLE campus_students ADD COLUMN IF NOT EXISTS college_admin_id BIGINT");
+    });
+    $run('campus_students.email_verified', function() use ($db) {
+        $db->statement("ALTER TABLE campus_students ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true");
+    });
+
+    // 3. college_exams — no foreign key constraint (safe for any order)
+    $run('college_exams table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exams (
+            id BIGSERIAL PRIMARY KEY,
+            college_admin_id BIGINT NOT NULL,
+            title VARCHAR(200) NOT NULL,
+            subject VARCHAR(100),
+            description TEXT,
+            exam_date DATE NOT NULL,
+            start_time TIME NOT NULL,
+            duration_minutes SMALLINT NOT NULL DEFAULT 60,
+            total_marks INTEGER NOT NULL DEFAULT 100,
+            status VARCHAR(30) NOT NULL DEFAULT 'scheduled',
+            faculty_name VARCHAR(255),
+            principal_name VARCHAR(255),
+            live_at TIMESTAMP,
+            closed_at TIMESTAMP,
+            results_published_at TIMESTAMP,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_college_exams_caid ON college_exams (college_admin_id, status)");
+    });
+
+    // 4. college_exam_questions
+    $run('college_exam_questions table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS college_exam_questions (
+            id BIGSERIAL PRIMARY KEY,
+            exam_id BIGINT NOT NULL,
+            type VARCHAR(20) NOT NULL,
+            question TEXT NOT NULL,
+            option_a VARCHAR(500),
+            option_b VARCHAR(500),
+            option_c VARCHAR(500),
+            option_d VARCHAR(500),
+            correct_answer TEXT,
+            marks INTEGER NOT NULL DEFAULT 1,
+            "order" INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_questions_exam ON college_exam_questions (exam_id)");
+    });
+
+    // 5. college_exam_attempts
+    $run('college_exam_attempts table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exam_attempts (
+            id BIGSERIAL PRIMARY KEY,
+            exam_id BIGINT NOT NULL,
+            campus_student_id BIGINT NOT NULL,
+            started_at TIMESTAMP,
+            submitted_at TIMESTAMP,
+            auto_submitted BOOLEAN NOT NULL DEFAULT false,
+            total_score INTEGER NOT NULL DEFAULT 0,
+            status VARCHAR(20) NOT NULL DEFAULT 'in_progress',
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP,
+            UNIQUE(exam_id, campus_student_id)
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_attempts_exam ON college_exam_attempts (exam_id)");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_attempts_student ON college_exam_attempts (campus_student_id)");
+    });
+
+    // 6. college_exam_answers
+    $run('college_exam_answers table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exam_answers (
+            id BIGSERIAL PRIMARY KEY,
+            attempt_id BIGINT NOT NULL,
+            question_id BIGINT NOT NULL,
+            answer_text TEXT,
+            selected_option VARCHAR(2),
+            is_correct BOOLEAN NOT NULL DEFAULT false,
+            marks_awarded INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP,
+            UNIQUE(attempt_id, question_id)
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_answers_attempt ON college_exam_answers (attempt_id)");
+    });
+
+    // 7. campus_enrollments
+    $run('campus_enrollments table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS campus_enrollments (
+            id BIGSERIAL PRIMARY KEY,
+            campus_student_id BIGINT NOT NULL,
+            course_id BIGINT NOT NULL,
+            progress INTEGER NOT NULL DEFAULT 0,
+            completed_at TIMESTAMP,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP,
+            UNIQUE(campus_student_id, course_id)
+        )");
+    });
+
+    // 8. Mark migrations
+    $migrations = [
+        '2026_12_22_000001_create_college_exams_system',
+        '2026_11_26_000001_create_college_admins_table',
+        '2026_11_30_000001_ensure_college_admin_id_on_campus_students',
+    ];
+    $b = $db->selectOne('SELECT COALESCE(MAX(batch),0)+1 AS b FROM migrations')->b;
+    foreach ($migrations as $m) {
+        $run("Mark migration $m", function() use ($db, $m, $b) {
+            if (!$db->selectOne("SELECT 1 FROM migrations WHERE migration=?", [$m])) {
+                $db->table('migrations')->insert(['migration' => $m, 'batch' => $b]);
+            }
+        });
+    }
+
+    $html = '<html><head><meta charset=UTF-8><style>body{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:24px;line-height:1.9;}h2{color:#a78bfa;}.ok{color:#34d399;}.fail{color:#f87171;}.btn{display:inline-block;padding:10px 22px;background:#7c3aed;color:#fff;border-radius:8px;text-decoration:none;font-weight:800;margin:6px 4px;}</style></head><body>';
+    $html .= '<h2>🏛️ College + Campus DB Setup</h2>';
+    foreach ($log as $line) { $cls = str_starts_with($line, '✅') ? 'ok' : 'fail'; $html .= "<p class='$cls'>".htmlspecialchars($line)."</p>"; }
+    $html .= '<p><a class="btn" href="/sys-status">🔄 System Status</a><a class="btn" href="/college/login" style="background:#4f46e5;">🏛️ College Login</a><a class="btn" href="/campus/login" style="background:#059669;">🎓 Campus Login</a></p>';
+    $html .= '</body></html>';
+    return response($html)->header('Content-Type', 'text/html');
+})->name('college.setup');
+
 // ══════════════════════════════════════════════════════════════
 //  CAMPUS LEARNING PROGRAM
 // ══════════════════════════════════════════════════════════════
 
 // Campus Guest routes
 Route::prefix('campus')->name('campus.')->group(function () {
-    Route::get('/',          [\App\Http\Controllers\CampusController::class, 'landing'])->name('home');
-    Route::get('/login',     [\App\Http\Controllers\CampusController::class, 'showLogin'])->name('login');
-    Route::post('/login',    [\App\Http\Controllers\CampusController::class, 'login'])->name('login.post');
-    Route::get('/register',  [\App\Http\Controllers\CampusController::class, 'showRegister'])->name('register');
-    Route::post('/register', [\App\Http\Controllers\CampusController::class, 'register'])->name('register.post');
+    Route::get('/',              [\App\Http\Controllers\CampusController::class, 'landing'])->name('home');
+    Route::get('/login',         [\App\Http\Controllers\CampusController::class, 'showLogin'])->name('login');
+    Route::post('/login',        [\App\Http\Controllers\CampusController::class, 'login'])->name('login.post');
+    Route::get('/register',      [\App\Http\Controllers\CampusController::class, 'showRegister'])->name('register');
+    Route::post('/register',     [\App\Http\Controllers\CampusController::class, 'register'])->name('register.post');
+    Route::get('/verify-email',  [\App\Http\Controllers\CampusController::class, 'showVerifyEmail'])->name('verify-email');
+    Route::post('/verify-email', [\App\Http\Controllers\CampusController::class, 'verifyEmail'])->name('verify-email.post');
+    Route::post('/resend-otp',   [\App\Http\Controllers\CampusController::class, 'resendOtp'])->name('resend-otp');
     Route::post('/logout',       [\App\Http\Controllers\CampusController::class, 'logout'])->name('logout');
 });
 
@@ -999,6 +1163,9 @@ Route::prefix('campus')->name('campus.')->middleware('campus')->group(function (
     Route::post('/exams/{exam}/answer',                         [\App\Http\Controllers\CampusExamController::class, 'saveAnswer'])->name('exams.answer');
     Route::post('/exams/{exam}/submit',                         [\App\Http\Controllers\CampusExamController::class, 'submit'])->name('exams.submit');
     Route::get('/exams/{exam}/result',                          [\App\Http\Controllers\CampusExamController::class, 'result'])->name('exams.result');
+
+    // Campus AI Chat
+    Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
 });
 
 // Admin Campus Management
@@ -1045,6 +1212,9 @@ Route::prefix('college')->name('college.')->middleware('college')->group(functio
     Route::get('/profile',                                      [\App\Http\Controllers\CollegeAdminController::class, 'profile'])->name('profile');
     Route::post('/profile',                                     [\App\Http\Controllers\CollegeAdminController::class, 'updateProfile'])->name('profile.update');
 
+    // College AI Chat
+    Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
+
     // College Exam Management
     Route::get('/exams',                                        [\App\Http\Controllers\CollegeExamController::class, 'index'])->name('exams');
     Route::get('/exams/create',                                 [\App\Http\Controllers\CollegeExamController::class, 'create'])->name('exams.create');
@@ -1052,6 +1222,9 @@ Route::prefix('college')->name('college.')->middleware('college')->group(functio
     Route::get('/exams/{exam}',                                 [\App\Http\Controllers\CollegeExamController::class, 'show'])->name('exams.show');
     Route::post('/exams/{exam}/publish-results',                [\App\Http\Controllers\CollegeExamController::class, 'publishResults'])->name('exams.publish');
     Route::delete('/exams/{exam}',                              [\App\Http\Controllers\CollegeExamController::class, 'destroy'])->name('exams.delete');
+
+    // College AI Chat
+    Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
 });
 
     // Admin manages college accounts
@@ -1071,3 +1244,138 @@ Route::middleware(['auth', 'admin'])->prefix('admin/staff-holidays')->name('admi
     Route::post('/',         [\App\Http\Controllers\StaffHolidayController::class, 'store'])->name('store');
     Route::delete('/{id}',   [\App\Http\Controllers\StaffHolidayController::class, 'destroy'])->name('destroy');
 });
+
+// ── Fix Campus/College DB (runs idempotent migration via browser) ─────────────
+Route::get('/run-fix-campus-college', function () {
+    $log = [];
+    $db  = \Illuminate\Support\Facades\DB::connection();
+
+    $run = function(string $label, callable $fn) use (&$log) {
+        try { $fn(); $log[] = "✅ $label"; }
+        catch (\Throwable $e) { $log[] = "❌ $label — " . $e->getMessage(); }
+    };
+
+    // ── college_admins: add missing columns ──────────────────────────
+    if (\Illuminate\Support\Facades\Schema::hasTable('college_admins')) {
+        foreach (['logo' => 'VARCHAR(255)', 'notes' => 'TEXT', 'domain' => 'VARCHAR(255)'] as $col => $type) {
+            $run("college_admins.$col column", function() use ($db, $col, $type) {
+                $exists = $db->selectOne("SELECT 1 FROM information_schema.columns WHERE table_name='college_admins' AND column_name=?", [$col]);
+                if (!$exists) $db->statement("ALTER TABLE college_admins ADD COLUMN IF NOT EXISTS $col $type");
+            });
+        }
+    } else {
+        $run('college_admins table', function() use ($db) {
+            $db->statement("CREATE TABLE IF NOT EXISTS college_admins (
+                id BIGSERIAL PRIMARY KEY, college_name VARCHAR(255) NOT NULL,
+                email VARCHAR(255) NOT NULL UNIQUE, password VARCHAR(255) NOT NULL,
+                phone VARCHAR(255), address VARCHAR(500), website VARCHAR(255),
+                logo VARCHAR(255), contact_person VARCHAR(255), domain VARCHAR(255),
+                status VARCHAR(50) NOT NULL DEFAULT 'pending', notes TEXT,
+                remember_token VARCHAR(100), created_at TIMESTAMP, updated_at TIMESTAMP
+            )");
+        });
+    }
+
+    // ── campus_students: add college_admin_id if missing ─────────────
+    $run('campus_students.college_admin_id', function() use ($db) {
+        $exists = $db->selectOne("SELECT 1 FROM information_schema.columns WHERE table_name='campus_students' AND column_name='college_admin_id'");
+        if (!$exists) $db->statement("ALTER TABLE campus_students ADD COLUMN IF NOT EXISTS college_admin_id BIGINT");
+    });
+
+    // ── college_exams ─────────────────────────────────────────────────
+    $run('college_exams table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exams (
+            id BIGSERIAL PRIMARY KEY, college_admin_id BIGINT NOT NULL,
+            title VARCHAR(200) NOT NULL, subject VARCHAR(100), description TEXT,
+            exam_date DATE NOT NULL, start_time TIME NOT NULL,
+            duration_minutes SMALLINT NOT NULL DEFAULT 60, total_marks INTEGER NOT NULL DEFAULT 100,
+            status VARCHAR(30) NOT NULL DEFAULT 'scheduled',
+            faculty_name VARCHAR(255), principal_name VARCHAR(255),
+            live_at TIMESTAMP, closed_at TIMESTAMP, results_published_at TIMESTAMP,
+            created_at TIMESTAMP, updated_at TIMESTAMP
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_college_exams_caid ON college_exams (college_admin_id, status)");
+    });
+
+    // ── college_exam_questions ────────────────────────────────────────
+    $run('college_exam_questions table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exam_questions (
+            id BIGSERIAL PRIMARY KEY, exam_id BIGINT NOT NULL,
+            type VARCHAR(20) NOT NULL, question TEXT NOT NULL,
+            option_a VARCHAR(500), option_b VARCHAR(500), option_c VARCHAR(500), option_d VARCHAR(500),
+            correct_answer TEXT, marks INTEGER NOT NULL DEFAULT 1, \"order\" INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP, updated_at TIMESTAMP
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_questions_exam ON college_exam_questions (exam_id)");
+    });
+
+    // ── college_exam_attempts ─────────────────────────────────────────
+    $run('college_exam_attempts table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exam_attempts (
+            id BIGSERIAL PRIMARY KEY, exam_id BIGINT NOT NULL, campus_student_id BIGINT NOT NULL,
+            started_at TIMESTAMP, submitted_at TIMESTAMP,
+            auto_submitted BOOLEAN NOT NULL DEFAULT false,
+            total_score INTEGER NOT NULL DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT 'in_progress',
+            created_at TIMESTAMP, updated_at TIMESTAMP,
+            UNIQUE(exam_id, campus_student_id)
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_attempts_exam ON college_exam_attempts (exam_id)");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_attempts_stu ON college_exam_attempts (campus_student_id)");
+    });
+
+    // ── college_exam_answers ──────────────────────────────────────────
+    $run('college_exam_answers table', function() use ($db) {
+        $db->statement("CREATE TABLE IF NOT EXISTS college_exam_answers (
+            id BIGSERIAL PRIMARY KEY, attempt_id BIGINT NOT NULL, question_id BIGINT NOT NULL,
+            answer_text TEXT, selected_option VARCHAR(2),
+            is_correct BOOLEAN NOT NULL DEFAULT false, marks_awarded INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP, updated_at TIMESTAMP,
+            UNIQUE(attempt_id, question_id)
+        )");
+        $db->statement("CREATE INDEX IF NOT EXISTS idx_exam_answers_att ON college_exam_answers (attempt_id)");
+    });
+
+    // ── Backfill college_admin_id for existing students matched by college_name ──
+    $run('Backfill campus_students.college_admin_id via college_name', function() use ($db) {
+        // DB-agnostic backfill: for each college admin, update unlinked students by college_name
+        $colleges = $db->table('college_admins')->get(['id','college_name']);
+        $total = 0;
+        foreach ($colleges as $ca) {
+            $updated = $db->table('campus_students')
+                ->whereNull('college_admin_id')
+                ->whereRaw('LOWER(TRIM(college_name)) = LOWER(TRIM(?))', [$ca->college_name])
+                ->update(['college_admin_id' => $ca->id]);
+            $total += $updated;
+        }
+        // Log total updated
+        \Illuminate\Support\Facades\Log::info("[fix] Backfilled college_admin_id for $total campus_students");
+    });
+
+    // ── Mark fix migration ────────────────────────────────────────────
+    $run('Mark fix migration', function() use ($db) {
+        $m = '2026_12_28_000001_fix_campus_college_all';
+        if (!$db->selectOne("SELECT 1 FROM migrations WHERE migration=?", [$m])) {
+            $b = (int)($db->selectOne('SELECT COALESCE(MAX(batch),0)+1 AS b FROM migrations')->b ?? 1);
+            $db->table('migrations')->insert(['migration' => $m, 'batch' => $b]);
+        }
+    });
+
+    $html = '<html><head><meta charset=UTF-8><style>body{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:28px;line-height:2;}
+    h2{color:#a78bfa;}.ok{color:#34d399;}.fail{color:#f87171;}
+    .btn{display:inline-block;padding:10px 22px;background:#7c3aed;color:#fff;border-radius:8px;text-decoration:none;font-weight:800;margin:6px 4px;}
+    </style></head><body>';
+    $html .= '<h2>🏛️ Campus + College Fix Migration</h2><p>Generated: ' . now()->toDateTimeString() . '</p>';
+    foreach ($log as $line) {
+        $cls = str_starts_with($line, '✅') ? 'ok' : 'fail';
+        $html .= "<p class='$cls'>" . htmlspecialchars($line) . "</p>";
+    }
+    $html .= '<p style="margin-top:20px">
+        <a class="btn" href="/sys-status">🔄 System Status</a>
+        <a class="btn" href="/admin/colleges" style="background:#059669;">🏛️ Admin → Colleges</a>
+        <a class="btn" href="/admin/campus" style="background:#0d9488;">🎓 Admin → Campus</a>
+        <a class="btn" href="/college/login" style="background:#4f46e5;">🏛️ College Login</a>
+        <a class="btn" href="/campus/login" style="background:#065f46;">🎓 Campus Login</a>
+    </p>';
+    $html .= '</body></html>';
+    return response($html)->header('Content-Type', 'text/html');
+})->name('fix.campus.college');

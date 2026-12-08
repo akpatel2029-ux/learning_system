@@ -42,6 +42,10 @@ class MailLog extends Model
         'salary_paid'          => ['label' => 'Salary Paid',       'color' => 'amber',   'icon' => 'fa-sack-dollar',          'bg' => '#d97706'],
         'course_certificate'   => ['label' => 'Certificate',       'color' => 'violet',  'icon' => 'fa-award',                'bg' => '#7c3aed'],
         'data_report'          => ['label' => 'Data Report',       'color' => 'teal',    'icon' => 'fa-file-invoice',         'bg' => '#0d9488'],
+        'campus_welcome'       => ['label' => 'Campus Welcome',    'color' => 'emerald', 'icon' => 'fa-graduation-cap',       'bg' => '#059669'],
+        'campus_certificate'   => ['label' => 'Campus Certificate','color' => 'teal',    'icon' => 'fa-award',                'bg' => '#0d9488'],
+        'exam_upcoming'        => ['label' => 'Exam Upcoming',     'color' => 'amber',   'icon' => 'fa-calendar-plus',        'bg' => '#d97706'],
+        'exam_result_published'=> ['label' => 'Results Published', 'color' => 'violet',  'icon' => 'fa-trophy',               'bg' => '#7c3aed'],
     ];
 
     public function getMeta(): array

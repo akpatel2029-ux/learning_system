@@ -54,33 +54,11 @@
     justify-content: center;
 }
 
-/* Spinning orbit rings — indigo/purple to match logo */
-.lc-orbit-ring {
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
-    border: 2.5px solid transparent;
-    border-top-color: #4f46e5;
-    border-right-color: #7c3aed;
-    animation: lc-spin 1.2s linear infinite;
-}
-.lc-orbit-ring-2 {
-    position: absolute;
-    inset: -13px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    border-bottom-color: #818cf8;
-    border-left-color: #a5b4fc;
-    animation: lc-spin 2s linear infinite reverse;
-    opacity: 0.55;
-}
-@keyframes lc-spin { to { transform: rotate(360deg); } }
-
-/* Logo Box — same indigo/purple as favicon */
+/* Logo Box — indigo/purple gradient bg to match favicon.svg */
 .lc-logo-box {
-    width: 60px;
-    height: 60px;
-    border-radius: 17px;
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -91,37 +69,22 @@
     position: relative;
     z-index: 1;
     overflow: hidden;
-    background: transparent; /* SVG has its own background */
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
 }
 @keyframes lc-logo-pulse {
     0%, 100% { transform: scale(1);     box-shadow: 0 8px 28px -4px rgba(79,70,229,0.55), 0 0 0 4px rgba(99,102,241,0.12); }
-    50%       { transform: scale(1.07); box-shadow: 0 12px 36px -4px rgba(79,70,229,0.70), 0 0 0 8px rgba(99,102,241,0.09); }
+    50%       { transform: scale(1.06); box-shadow: 0 12px 36px -4px rgba(79,70,229,0.70), 0 0 0 8px rgba(99,102,241,0.09); }
 }
 
-.lc-logo-box svg {
-    animation: lc-cap-bounce 1.8s ease-in-out infinite;
+.lc-logo-box img {
+    width: 52px;
+    height: 52px;
     display: block;
+    animation: lc-cap-bounce 1.8s ease-in-out infinite;
 }
 @keyframes lc-cap-bounce {
     0%, 100% { transform: translateY(0); }
     50%       { transform: translateY(-3px); }
-}
-
-/* Sparkle dots orbiting */
-.lc-sparkle {
-    position: absolute;
-    width: 5px; height: 5px;
-    border-radius: 50%;
-    background: #6366f1;
-    animation: lc-sparkle-orbit 2.5s linear infinite;
-}
-.lc-sparkle:nth-child(2) { animation-delay: -0.83s; background: #7c3aed; }
-.lc-sparkle:nth-child(3) { animation-delay: -1.66s; background: #a5b4fc; }
-@keyframes lc-sparkle-orbit {
-    0%   { transform: rotate(0deg) translateX(44px) rotate(0deg);    opacity: 0; }
-    10%  { opacity: 1; }
-    90%  { opacity: 1; }
-    100% { transform: rotate(360deg) translateX(44px) rotate(-360deg); opacity: 0; }
 }
 
 /* ── Brand Name ── */

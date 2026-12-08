@@ -113,22 +113,23 @@ class UserDataExportController extends Controller
             $user->email,
             $user->name,
             $user->id,
-            fn() => Mail::to($user->email)->send(new UserDataReportMail($user, $reportData, $pdfBytes)),
+            fn() => new UserDataReportMail($user, $reportData, $pdfBytes),
             'user_data_export'
         );
 
+        // Real failure check — MailLogger now accurately reports success/failure
         if (!$mailLog->success) {
-            ActivityLogger::log('user.data_emailed_failed', 'User', $user->id, $user->name, 
+            ActivityLogger::log('user.data_emailed_failed', 'User', $user->id, $user->name,
                 "Attempted data report email to {$user->email} failed: {$mailLog->error_message}");
 
             if ($request->wantsJson()) {
                 return response()->json([
                     'ok'      => false,
-                    'message' => "❌ Email delivery issue: " . ($mailLog->error_message ?? 'Mail connection failed')
+                    'message' => '❌ Unable to send email right now. Please try again later.',
                 ], 422);
             }
 
-            return back()->with('error', "❌ Unable to send email: " . ($mailLog->error_message ?? 'Mail connection failed'));
+            return back()->with('error', '❌ Unable to send email right now. Please try again later.');
         }
 
         // Log activity for Admin Activity Logs

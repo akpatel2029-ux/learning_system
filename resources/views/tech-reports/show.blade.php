@@ -16,10 +16,10 @@
         </span>
     </div>
 
-    <div class="grid lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
         {{-- ── Main: Report + Timeline ── --}}
-        <div class="lg:col-span-2 space-y-5">
+        <div class="lg:col-span-2 space-y-5 order-2 lg:order-1">
 
             {{-- Report card --}}
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -118,7 +118,7 @@
         </div>
 
         {{-- ── Sidebar: Meta info ── --}}
-        <div class="space-y-4">
+        <div class="space-y-4 order-1 lg:order-2">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <h3 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">Report Details</h3>
                 <div class="space-y-2.5 text-xs">

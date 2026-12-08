@@ -322,7 +322,7 @@
                 @php
                     $techRoute = Auth::user()->isAdmin()
                         ? route('admin.tech.index')
-                        : route('staff.tech.index');
+                        : (session('active_department') === 'staff' ? route('staff.tech.index') : route('staff.login'));
                 @endphp
                 <a href="{{ $techRoute }}" class="role-card card-tech au3">
                     <div class="flex items-center gap-4">

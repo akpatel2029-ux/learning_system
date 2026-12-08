@@ -1,76 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Support Ticket Received</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f0025}
-  .outer{padding:32px 16px}
-  .wrap{max-width:540px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-  .bar-top{height:5px;background:linear-gradient(90deg,#c026d3,#7c3aed,#4f46e5,#0ea5e9,#10b981)}
-  .bar-bot{height:5px;background:linear-gradient(90deg,#10b981,#0ea5e9,#4f46e5,#7c3aed,#c026d3)}
-  .hd{background:linear-gradient(135deg,#0369a1 0%,#0ea5e9 55%,#38bdf8 100%);padding:44px 40px 36px;text-align:center;position:relative;overflow:hidden}
-  .hd::before{content:'';position:absolute;top:-40px;right:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08)}
-  .hd-icon{width:72px;height:72px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.3);border-radius:20px;display:inline-flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:18px;position:relative;z-index:1}
-  .hd h1{color:#fff;font-size:24px;font-weight:800;position:relative;z-index:1}
-  .hd p{color:rgba(255,255,255,.8);font-size:13.5px;margin-top:7px;position:relative;z-index:1}
-  .badge{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;padding:4px 16px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:14px;position:relative;z-index:1}
-  .bd{padding:36px 40px 28px}
-  .greet{font-size:19px;font-weight:800;color:#1a0535;margin-bottom:12px}
-  .txt{font-size:14px;color:#4b5563;line-height:1.8;margin-bottom:16px}
-  .card{background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:16px;padding:20px 24px;margin:22px 0}
-  .row{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px dashed #bae6fd}
-  .row:last-child{border-bottom:none}
-  .lbl{color:#6b7280;font-weight:500}
-  .val{color:#0369a1;font-weight:700}
-  .msg-box{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin:16px 0;font-size:13px;color:#374151;line-height:1.8;white-space:pre-wrap}
-  .alert-ok{background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:15px 20px;margin:16px 0;font-size:13px;color:#166534;line-height:1.75}
-  .cta-wrap{text-align:center;margin:26px 0 20px}
-  .cta{display:inline-block;background:linear-gradient(135deg,#0369a1,#0ea5e9);color:#fff;text-decoration:none;font-size:14.5px;font-weight:800;padding:15px 40px;border-radius:14px;box-shadow:0 6px 20px rgba(3,105,161,.3)}
-  .ft{background:#1a0535;padding:28px 40px;text-align:center}
-  .ft-brand{font-size:17px;font-weight:900;color:#fff;margin-bottom:6px}
-  .ft-brand span{color:#c084fc}
-  .ft-sub{font-size:11.5px;color:#94a3b8;line-height:1.7}
-  @media(max-width:600px){.hd,.bd,.ft{padding-left:22px;padding-right:22px}}
-</style>
-</head>
-<body>
-<div class="outer"><div class="wrap">
-  <div class="bar-top"></div>
-  <div class="hd">
-    <div class="hd-icon">🎫</div>
-    <h1>Ticket Received!</h1>
-    <p>We've got your support request</p>
-    <div class="badge">Ticket #{{ $ticketId }}</div>
-  </div>
-  <div class="bd">
-    <p class="greet">Hello, {{ $recipientName }}!</p>
-    <p class="txt">Thank you for reaching out to <strong>Learning Curve Support</strong>. We've received your ticket and our team will respond as soon as possible.</p>
-    <div class="card">
-      <div class="row"><span class="lbl">Ticket ID</span><span class="val">#{{ $ticketId }}</span></div>
-      <div class="row"><span class="lbl">Subject</span><span class="val">{{ $ticketSubject }}</span></div>
-      <div class="row"><span class="lbl">Category</span><span class="val">{{ ucfirst($category) }}</span></div>
-      <div class="row"><span class="lbl">Priority</span><span class="val">{{ ucfirst($priority) }}</span></div>
-      <div class="row"><span class="lbl">Status</span><span class="val">🟡 Open</span></div>
-      <div class="row"><span class="lbl">Submitted</span><span class="val">{{ now()->format('d M Y, h:i A') }}</span></div>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Support Ticket Received — Learning Curve</title></head>
+<body style="margin:0;padding:0;background:#f0f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f4f8;">
+<tr><td align="center" style="padding:28px 16px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+
+  <tr><td style="background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:14px 14px 0 0;padding:32px 36px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="48" style="vertical-align:middle;"><div style="width:44px;height:44px;border-radius:10px;background:#fff;text-align:center;line-height:44px;font-size:16px;font-weight:900;color:#2563eb;">LC</div></td>
+      <td style="vertical-align:middle;padding-left:12px;">
+        <div style="font-size:18px;font-weight:800;color:#fff;">Learning Curve</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.75);letter-spacing:1.2px;text-transform:uppercase;margin-top:2px;">Help Center</div>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  <tr><td style="background:#fff;padding:36px 36px 28px;">
+    <div style="display:inline-block;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 12px;border-radius:20px;">Ticket #{{ $ticketId }}</div>
+    <h1 style="margin:16px 0 10px;font-size:24px;font-weight:800;color:#0f172a;">We've received your request</h1>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#475569;">Hi <strong>{{ $recipientName }}</strong>, your support ticket has been received. Our team will review your request and respond within 24 hours.</p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:20px;">
+      <tr><td style="padding:12px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Ticket ID</td><td align="right" style="padding:12px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">#{{ $ticketId }}</td></tr>
+      <tr><td style="padding:12px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Subject</td><td align="right" style="padding:12px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ $ticketSubject }}</td></tr>
+      <tr><td style="padding:12px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Category</td><td align="right" style="padding:12px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ ucfirst($category) }}</td></tr>
+      <tr><td style="padding:12px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Priority</td><td align="right" style="padding:12px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ ucfirst($priority) }}</td></tr>
+      <tr><td style="padding:12px 20px;font-size:13px;color:#64748b;">Submitted</td><td align="right" style="padding:12px 20px;font-size:13px;font-weight:700;color:#0f172a;">{{ now()->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') }} IST</td></tr>
+    </table>
+
+    <div style="background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;padding:16px 20px;margin-bottom:20px;">
+      <div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Your Message</div>
+      <div style="font-size:14px;line-height:1.7;color:#334155;white-space:pre-wrap;word-break:break-word;">{{ $ticketMessage }}</div>
     </div>
-    <p class="txt" style="font-size:12.5px;font-weight:600;color:#374151">Your message:</p>
-    <div class="msg-box">{{ $ticketMessage }}</div>
-    <div class="alert-ok">
-      ⏱️ <strong>Expected response time:</strong> Within 24 hours.<br>
-      You will receive an email notification when our team replies.
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ecfdf5;border-radius:10px;border:1px solid #6ee7b7;margin-bottom:24px;">
+      <tr><td style="padding:14px 20px;font-size:13px;line-height:1.6;color:#166534;">
+        <strong>Expected response time:</strong> within 24 hours. You will receive an email when our team responds.
+      </td></tr>
+    </table>
+
+    <div style="text-align:center;">
+      <a href="{{ config('app.url') }}/help/tickets/{{ $ticketId }}" style="display:inline-block;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 32px;border-radius:8px;">Track My Ticket</a>
     </div>
-    <div class="cta-wrap">
-      <a href="{{ config('app.url') }}/help/tickets/{{ $ticketId }}" class="cta">📋 View Ticket Status</a>
-    </div>
-  </div>
-  <div class="bar-bot"></div>
-  <div class="ft">
-    <div class="ft-brand">Learning <span>Curve</span></div>
-    <div class="ft-sub">© {{ date('Y') }} Learning Curve. All rights reserved.</div>
-  </div>
-</div></div>
-</body>
-</html>
+  </td></tr>
+
+  <tr><td style="background:#1e293b;border-radius:0 0 14px 14px;padding:24px 36px;text-align:center;">
+    <div style="font-size:14px;font-weight:700;color:#fff;">Learning Curve &nbsp;&bull;&nbsp; <span style="color:#94a3b8;font-weight:400;">LJ University</span></div>
+    <div style="margin-top:10px;font-size:11px;color:#475569;">&copy; {{ date('Y') }} Learning Curve. All rights reserved.</div>
+  </td></tr>
+
+</table>
+</td></tr></table>
+</body></html>

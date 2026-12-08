@@ -53,10 +53,10 @@
         </div>
     </div>
 
-    <div class="grid lg:grid-cols-5 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {{-- ── Report Form ── --}}
-        <div class="lg:col-span-2">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="lg:col-span-2 order-2 lg:order-1">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
                 <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2 mb-1">
                     <i class="fa-solid fa-bug text-rose-500"></i> Report a New Issue
                 </h3>
@@ -129,7 +129,7 @@
         </div>
 
         {{-- ── My Reports ── --}}
-        <div class="lg:col-span-3">
+        <div class="lg:col-span-3 order-1 lg:order-2">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
                     <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> My Reports

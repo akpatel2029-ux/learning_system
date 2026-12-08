@@ -22,7 +22,7 @@
     </div>
 
     {{-- Stats --}}
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</p>
             <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ $stats['total'] }}</p>
@@ -86,7 +86,7 @@
                 <i class="fa-solid fa-filter"></i> Filter
             </button>
             @if(request()->hasAny(['search', 'status', 'priority', 'sort']))
-            <a href="{{ route('admin.tech.index') }}" class="px-3 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-xs font-bold transition">Clear</a>
+            <a href="{{ request()->routeIs('staff.*') ? route('staff.tech.index') : route('admin.tech.index') }}" class="px-3 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-xs font-bold transition">Clear</a>
             @endif
         </form>
     </div>
@@ -157,7 +157,7 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right">
-                            <a href="{{ route('admin.tech.show', $r) }}"
+                            <a href="{{ request()->routeIs('staff.*') ? route('staff.tech.show', $r) : route('admin.tech.show', $r) }}"
                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold transition">
                                 <i class="fa-solid fa-eye text-[9px]"></i> Investigate
                             </a>

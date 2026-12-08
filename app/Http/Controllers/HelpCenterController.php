@@ -46,14 +46,14 @@ class HelpCenterController extends Controller
         MailLogger::log(
             'ticket_opened',
             $user->email, $user->name, $user->id,
-            fn() => Mail::to($user->email)->send(new TicketOpenedMail(
+            fn() => new TicketOpenedMail(
                 recipientName:  $user->name,
                 ticketSubject:  $ticket->subject,
                 ticketMessage:  $ticket->message,
                 ticketId:       $ticket->id,
                 category:       $ticket->category,
                 priority:       $ticket->priority,
-            )),
+            ),
             'help_center'
         );
 

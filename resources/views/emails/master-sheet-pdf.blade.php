@@ -53,7 +53,7 @@
     <table class="header-table">
         <tr>
             <td class="header-logo-cell">
-                <div class="title">🗄️ LEARNING CURVE LMS</div>
+                <div class="title">LEARNING CURVE LMS</div>
                 <div class="subtitle">MASTER SYSTEM &amp; FINANCE DATA EXPORT SHEET</div>
             </td>
             <td class="header-title-cell">
@@ -76,11 +76,11 @@
             </td>
             <td class="kpi-card kpi-purple" width="25%">
                 <div class="kpi-lbl">Ad Campaigns Collection</div>
-                <div class="kpi-val">₹{{ number_format($data['finance_summary']['ad_revenue'], 2) }}</div>
+                <div class="kpi-val">Rs.{{ number_format($data['finance_summary']['ad_revenue'], 2) }}</div>
             </td>
             <td class="kpi-card kpi-amber" width="25%">
                 <div class="kpi-lbl">Total System Revenue</div>
-                <div class="kpi-val">₹{{ number_format($data['finance_summary']['total_revenue'], 2) }}</div>
+                <div class="kpi-val">Rs.{{ number_format($data['finance_summary']['total_revenue'], 2) }}</div>
             </td>
         </tr>
     </table>
@@ -133,8 +133,8 @@
                 <th>Staff Name</th>
                 <th>Role</th>
                 <th>Bank Details / Account</th>
-                <th>Total Paid Salary (₹)</th>
-                <th>Pending Salary (₹)</th>
+                <th>Total Paid Salary (Rs.)</th>
+                <th>Pending Salary (Rs.)</th>
                 <th>Payment Status</th>
             </tr>
         </thead>
@@ -145,13 +145,13 @@
                 <td><strong>{{ $s['name'] }}</strong></td>
                 <td><span class="badge badge-blue">{{ $s['role'] }}</span></td>
                 <td>{{ $s['bank_account'] ?? 'N/A' }}</td>
-                <td>₹{{ number_format($s['total_paid'], 2) }}</td>
-                <td>₹{{ number_format($s['pending_salary'], 2) }}</td>
+                <td>Rs.{{ number_format($s['total_paid'], 2) }}</td>
+                <td>Rs.{{ number_format($s['pending_salary'], 2) }}</td>
                 <td>
                     @if($s['pending_salary'] <= 0)
                         <span class="badge badge-green">Fully Paid</span>
                     @else
-                        <span class="badge badge-yellow">Pending ₹{{ number_format($s['pending_salary'], 2) }}</span>
+                        <span class="badge badge-yellow">Pending Rs.{{ number_format($s['pending_salary'], 2) }}</span>
                     @endif
                 </td>
             </tr>
@@ -172,9 +172,9 @@
                 <th>Sponsor / Powered By</th>
                 <th>Format</th>
                 <th>Duration</th>
-                <th>Total Collection (₹)</th>
-                <th>Advance Paid (₹)</th>
-                <th>Remaining Due (₹)</th>
+                <th>Total Collection (Rs.)</th>
+                <th>Advance Paid (Rs.)</th>
+                <th>Remaining Due (Rs.)</th>
                 <th>Campaign Status</th>
             </tr>
         </thead>
@@ -185,11 +185,11 @@
                 <td>{{ $ad['powered_by'] }}</td>
                 <td><span class="badge badge-blue">{{ strtoupper($ad['type']) }}</span></td>
                 <td>{{ $ad['duration_days'] }} Days</td>
-                <td><strong>₹{{ number_format($ad['total_amount'], 2) }}</strong></td>
-                <td>₹{{ number_format($ad['advance_paid'], 2) }}</td>
+                <td><strong>Rs.{{ number_format($ad['total_amount'], 2) }}</strong></td>
+                <td>Rs.{{ number_format($ad['advance_paid'], 2) }}</td>
                 <td>
                     @if($ad['due_amount'] > 0)
-                        <strong style="color: #b91c1c;">₹{{ number_format($ad['due_amount'], 2) }}</strong>
+                        <strong style="color: #b91c1c;">Rs.{{ number_format($ad['due_amount'], 2) }}</strong>
                     @else
                         <span class="badge badge-green">Paid</span>
                     @endif
@@ -218,7 +218,7 @@
                 <th>Txn ID</th>
                 <th>Category</th>
                 <th>Recipient / Client</th>
-                <th>Amount (₹)</th>
+                <th>Amount (Rs.)</th>
                 <th>Status</th>
                 <th>Approved By</th>
                 <th>Date &amp; Time</th>
@@ -230,7 +230,7 @@
                 <td>#TXN-{{ $tx['id'] }}</td>
                 <td>{{ $tx['type'] }}</td>
                 <td><strong>{{ $tx['recipient'] }}</strong></td>
-                <td><strong>₹{{ number_format($tx['amount'], 2) }}</strong></td>
+                <td><strong>Rs.{{ number_format($tx['amount'], 2) }}</strong></td>
                 <td><span class="badge badge-green">{{ $tx['status'] }}</span></td>
                 <td>{{ $tx['approved_by'] }}</td>
                 <td>{{ $tx['date'] }}</td>

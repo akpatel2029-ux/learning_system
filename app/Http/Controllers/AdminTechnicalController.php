@@ -171,7 +171,7 @@ class AdminTechnicalController extends Controller
                     "🛠 Assigned Report #{$report->id}",
                     'You have been assigned technical report: "' . \Illuminate\Support\Str::limit($report->title, 60) . '"',
                     'info',
-                    route('admin.tech.show', $report)
+                    route($member->isStaff() ? 'staff.tech.show' : 'admin.tech.show', $report)
                 );
             } catch (\Throwable $e) {}
         }

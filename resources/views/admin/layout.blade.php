@@ -270,6 +270,17 @@
             <a href="{{ route('admin.analytics') }}" class="nav-item {{ request()->routeIs('admin.analytics') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-chart-line"></i> Analytics
             </a>
+            <a href="{{ route('admin.feedbacks') }}" class="nav-item {{ request()->routeIs('admin.feedbacks*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-star text-violet-500"></i> Course Feedbacks
+                @php
+                    $fbCount = \Illuminate\Support\Facades\Cache::remember('sidebar_feedback_count', 300, function() {
+                        try { return \Illuminate\Support\Facades\Schema::hasTable('course_feedbacks') ? \App\Models\CourseFeedback::count() : 0; } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($fbCount > 0)
+                <span class="ml-auto text-[8px] font-black bg-violet-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $fbCount }}</span>
+                @endif
+            </a>
             <a href="{{ route('admin.enrollments') }}" class="nav-item {{ request()->routeIs('admin.enrollments*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-graduation-cap"></i> Enrollments
             </a>

@@ -33,11 +33,14 @@ class AdminSupportController extends Controller
         $tickets = $query->paginate(15)->withQueryString();
 
         // Single aggregate instead of 4 separate COUNT queries
+        $unreadExpr = \Illuminate\Support\Facades\DB::getDriverName() === 'pgsql'
+            ? 'admin_read = FALSE'
+            : 'admin_read = 0';
         $agg = SupportTicket::selectRaw(
             "SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) as open_count,
              SUM(CASE WHEN status='in_progress' THEN 1 ELSE 0 END) as in_progress_count,
              SUM(CASE WHEN status='resolved' THEN 1 ELSE 0 END) as resolved_count,
-             SUM(CASE WHEN admin_read=0 THEN 1 ELSE 0 END) as unread_count"
+             SUM(CASE WHEN {$unreadExpr} THEN 1 ELSE 0 END) as unread_count"
         )->first();
 
         $stats = [
@@ -95,13 +98,13 @@ class AdminSupportController extends Controller
                 $ticket->user->email,
                 $ticket->user->name,
                 $ticket->user_id,
-                fn() => Mail::to($ticket->user->email)->send(new TicketReplyMail(
+                fn() => new TicketReplyMail(
                     recipientName:  $ticket->user->name,
                     ticketSubject:  $ticket->subject,
                     replyMessage:   $request->message,
                     ticketId:       $ticket->id,
                     ticketStatus:   $request->new_status,
-                )),
+                ),
                 'admin_support'
             );
             $reply->update(['mail_sent' => true]);
@@ -130,13 +133,13 @@ class AdminSupportController extends Controller
                 $ticket->user->email,
                 $ticket->user->name,
                 $ticket->user_id,
-                fn() => Mail::to($ticket->user->email)->send(new TicketStatusUpdatedMail(
+                fn() => new TicketStatusUpdatedMail(
                     recipientName: $ticket->user->name,
                     ticketSubject: $ticket->subject,
                     ticketId:      $ticket->id,
                     oldStatus:     $oldStatus,
                     newStatus:     $newStatus,
-                )),
+                ),
                 'admin_support'
             );
         }

@@ -38,22 +38,13 @@ return [
     'mailers' => [
 
         'smtp' => [
-            'transport'    => 'smtp',
-            'url'          => env('MAIL_URL'),
-            'host'         => env('MAIL_HOST', '127.0.0.1'),
-            'port'         => env('MAIL_PORT', 587),
-            'encryption'   => env('MAIL_ENCRYPTION', 'tls'),
-            'username'     => env('MAIL_USERNAME'),
-            'password'     => env('MAIL_PASSWORD'),
-            'timeout'      => null,
-            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
-            'stream'       => [
-                'ssl' => [
-                    'allow_self_signed' => true,
-                    'verify_peer'       => false,
-                    'verify_peer_name'  => false,
-                ],
-            ],
+            'transport'  => 'smtp',
+            'host'       => env('MAIL_HOST', 'smtp.gmail.com'),
+            'port'       => env('MAIL_PORT', 465),
+            'encryption' => env('MAIL_ENCRYPTION', 'ssl'),
+            'username'   => env('MAIL_USERNAME'),
+            'password'   => env('MAIL_PASSWORD'),
+            'timeout'    => (int) env('MAIL_TIMEOUT', 30),
         ],
 
         'ses' => [
@@ -70,6 +61,13 @@ return [
 
         'resend' => [
             'transport' => 'resend',
+            'key'       => env('RESEND_API_KEY'),
+        ],
+
+        // HTTPS API (port 443) — use this on Render, which blocks SMTP ports
+        'brevo' => [
+            'transport' => 'brevo',
+            'key'       => env('BREVO_API_KEY'),
         ],
 
         'sendmail' => [
@@ -88,10 +86,9 @@ return [
 
         'failover' => [
             'transport' => 'failover',
-            'mailers' => [
-                'smtp',
-                'log',
-            ],
+            // Never fall back to 'log' — that writes the mail to a log file and
+            // reports success, so users see "sent" while nothing is delivered.
+            'mailers'   => ['brevo', 'smtp'],
             'retry_after' => 60,
         ],
 

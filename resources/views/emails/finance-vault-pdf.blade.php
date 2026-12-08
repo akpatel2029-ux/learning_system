@@ -30,8 +30,8 @@
 <body>
 
 <div class="header">
-  <h1>🏦 Finance Vault — Data Export Report</h1>
-  <p>Learning Curve LMS · Generated on {{ $data['generated_at'] }} by {{ $data['generated_by'] }} · CONFIDENTIAL</p>
+  <h1>Finance Vault - Data Export Report</h1>
+  <p>Learning Curve LMS - Generated on {{ $data['generated_at'] }} by {{ $data['generated_by'] }} - CONFIDENTIAL</p>
 </div>
 
 {{-- Summary --}}
@@ -39,15 +39,15 @@
   <h2>Finance Summary</h2>
   <div class="stat-row">
     <div class="stat-box">
-      <div class="val">₹{{ number_format($data['finance_summary']['available_balance'], 0) }}</div>
+      <div class="val">Rs.{{ number_format($data['finance_summary']['available_balance'], 0) }}</div>
       <div class="lbl">Bank Balance</div>
     </div>
     <div class="stat-box">
-      <div class="val" style="color:#059669;">₹{{ number_format($data['finance_summary']['total_income'], 0) }}</div>
+      <div class="val" style="color:#059669;">Rs.{{ number_format($data['finance_summary']['total_income'], 0) }}</div>
       <div class="lbl">Total Income</div>
     </div>
     <div class="stat-box">
-      <div class="val" style="color:#e11d48;">₹{{ number_format($data['finance_summary']['total_expenses'], 0) }}</div>
+      <div class="val" style="color:#e11d48;">Rs.{{ number_format($data['finance_summary']['total_expenses'], 0) }}</div>
       <div class="lbl">Total Expenses</div>
     </div>
     <div class="stat-box">
@@ -73,7 +73,7 @@
         <td>{{ $acc['name'] }}</td>
         <td>{{ ucfirst($acc['type']) }}</td>
         <td style="font-family:monospace;">{{ $acc['number'] }}</td>
-        <td class="{{ $acc['balance'] > 0 ? 'income' : '' }}">₹{{ number_format($acc['balance'], 2) }}</td>
+        <td class="{{ $acc['balance'] > 0 ? 'income' : '' }}">Rs.{{ number_format($acc['balance'], 2) }}</td>
       </tr>
       @endforeach
     </tbody>
@@ -94,7 +94,7 @@
         <td>{{ $s['role'] }}</td>
         <td>{{ $s['bank'] }}</td>
         <td style="font-family:monospace;">{{ $s['account'] }}</td>
-        <td class="expense">₹{{ number_format($s['total_paid'], 2) }}</td>
+        <td class="expense">Rs.{{ number_format($s['total_paid'], 2) }}</td>
       </tr>
       @endforeach
     </tbody>
@@ -115,7 +115,7 @@
         <td>{{ Str::limit($t['sender'], 20) }}</td>
         <td>{{ Str::limit($t['receiver'], 20) }}</td>
         <td class="{{ $t['flow'] === 'income' ? 'income' : 'expense' }}">
-          {{ $t['flow'] === 'income' ? '+' : ($t['flow'] === 'expense' ? '−' : '⇄') }} ₹{{ number_format($t['amount'], 2) }}
+          {{ $t['flow'] === 'income' ? '+' : ($t['flow'] === 'expense' ? '-' : '&lt;&gt;') }} Rs.{{ number_format($t['amount'], 2) }}
         </td>
         <td>
           <span class="badge badge-{{ $t['status'] === 'Completed' ? 'c' : ($t['status'] === 'Pending' ? 'p' : 'f') }}">{{ $t['status'] }}</span>
@@ -127,7 +127,7 @@
 </div>
 
 <div class="footer">
-  Finance Vault Report · Learning Curve LMS · Confidential &amp; For Authorized Personnel Only · {{ $data['generated_at'] }}
+  Finance Vault Report - Learning Curve LMS - Confidential &amp; For Authorized Personnel Only - {{ $data['generated_at'] }}
 </div>
 </body>
 </html>

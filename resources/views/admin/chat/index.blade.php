@@ -49,7 +49,10 @@
     @else
     <div class="divide-y divide-slate-100 dark:divide-white/[0.04]">
       @foreach($sessions as $s)
-      <a href="{{ route('admin.chat.show', $s->session_id) }}"
+      @php
+        $chatShowRoute = request()->routeIs('staff.*') ? route('staff.chat.show', $s->session_id) : route('admin.chat.show', $s->session_id);
+      @endphp
+      <a href="{{ $chatShowRoute }}"
          class="flex items-center gap-4 px-6 py-4 hover:bg-emerald-50/30 dark:hover:bg-white/[0.02] transition group
                 {{ $s->chat_status === 'waiting' ? 'bg-amber-50/40 dark:bg-amber-950/10' : '' }}">
         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0
