@@ -649,6 +649,56 @@ Route::get('/run-feedback-setup', function () {
     return response($html)->header('Content-Type', 'text/html');
 })->name('feedback.setup');
 
+// ── Fix / Create admin@gmail.com with role=admin ─────────────────────────────
+Route::get('/run-fix-admin-user', function () {
+    $db = \Illuminate\Support\Facades\DB::connection();
+    $log = [];
+    $email = 'admin@gmail.com';
+    $password = 'admin123';
+
+    $user = $db->table('users')->where('email', $email)->first();
+
+    if (!$user) {
+        $db->table('users')->insert([
+            'name'       => 'Admin',
+            'email'      => $email,
+            'password'   => \Illuminate\Support\Facades\Hash::make($password),
+            'role'       => 'admin',
+            'is_blocked' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $log[] = "✅ CREATED: admin@gmail.com | role=admin | password=$password";
+    } else {
+        $updates = [];
+        if ($user->role !== 'admin') { $updates['role'] = 'admin'; $log[] = "✅ FIXED: role set to admin (was: {$user->role})"; }
+        else $log[] = "✅ OK: role is already admin";
+
+        if ($user->is_blocked) { $updates['is_blocked'] = false; $log[] = "✅ UNBLOCKED"; }
+        else $log[] = "✅ OK: not blocked";
+
+        if (!empty($updates)) { $updates['updated_at'] = now(); $db->table('users')->where('email', $email)->update($updates); }
+
+        $log[] = "ℹ️ Note: Password was NOT changed. Use /admin/login to reset if needed.";
+    }
+
+    // Show all admin-access users
+    $admins = $db->table('users')->whereIn('role', ['admin', 'staff', 'finance'])->get(['id','name','email','role','is_blocked']);
+    $rows = '';
+    foreach ($admins as $a) {
+        $blocked = $a->is_blocked ? '<span style="color:#f87171">BLOCKED</span>' : '<span style="color:#34d399">active</span>';
+        $rows .= "<tr><td>{$a->id}</td><td>{$a->name}</td><td>{$a->email}</td><td><b>{$a->role}</b></td><td>$blocked</td></tr>";
+    }
+
+    $html = '<html><head><meta charset=UTF-8><style>body{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:24px;line-height:2}h2{color:#34d399}.ok{color:#34d399}.btn{display:inline-block;padding:10px 20px;background:#059669;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;margin:4px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #334155;padding:8px 14px}</style></head><body>';
+    $html .= '<h2>🔧 Admin User Fix</h2>';
+    foreach ($log as $l) $html .= "<p class='ok'>" . htmlspecialchars($l) . "</p>";
+    $html .= "<h2>All Admin-Access Users</h2><table><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr>$rows</table>";
+    $html .= '<p style="margin-top:20px"><a class="btn" href="/admin/login">🔐 Go to Admin Login</a><a class="btn" href="/login" style="background:#4f46e5">🏠 Student Login</a></p>';
+    $html .= '</body></html>';
+    return response($html)->header('Content-Type', 'text/html');
+})->name('fix.admin.user');
+
 // ── Admin Authentication (separate from student login) ────────────────────────
 Route::get('/admin/login',  [\App\Http\Controllers\AdminAuthController::class, 'showLogin'])->name('admin.login');
 Route::post('/admin/login', [\App\Http\Controllers\AdminAuthController::class, 'login'])->name('admin.login.post');
