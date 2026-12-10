@@ -1,0 +1,62 @@
+=== push_now2 start 10 Dec 2026 10:32 ===
+Latest commit: bc95fbb0a96108740d738069f41c43068f16e711
+Base tree: c47cd67c5c4d47640c191511172183900a592837
+Remote files: 519
+Local files: 460
+To push: 0
+NOTHING TO PUSH — UP TO DATE
+=== push_now2 start 10 Dec 2026 10:33 ===
+Latest commit: bc95fbb0a96108740d738069f41c43068f16e711
+Base tree: c47cd67c5c4d47640c191511172183900a592837
+Remote files: 519
+Local files: 460
+To push: 0
+NOTHING TO PUSH — UP TO DATE
+=== push_now2 start 10 Dec 2026 10:33 ===
+Latest commit: bc95fbb0a96108740d738069f41c43068f16e711
+Base tree: c47cd67c5c4d47640c191511172183900a592837
+Remote files: 519
+Local files: 461
+To push: 1
+BLOB FAIL: check_auth.php
+Blobs created: 0
+ALL BLOBS FAILED
+=== push_now2 start 10 Dec 2026 10:33 ===
+Latest commit: bc95fbb0a96108740d738069f41c43068f16e711
+Base tree: c47cd67c5c4d47640c191511172183900a592837
+Remote files: 519
+Local files: 461
+To push: 1
+BLOB FAIL: check_auth.php
+Blobs created: 0
+ALL BLOBS FAILED
+=== push_now2 start 10 Dec 2026 10:37 ===
+Latest commit: bc95fbb0a96108740d738069f41c43068f16e711
+Base tree: c47cd67c5c4d47640c191511172183900a592837
+Remote files: 519
+Local files: 461
+To push: 2
+blob 1/2 OK: check_auth_out.txt
+blob 2/2 OK: routes/web.php
+Blobs created: 2
+Tree chunk 1 OK: 41ca6632066ccba5248e036b3b734b00aa46913b
+Commit: e188d374fa808fccc391791b9bce257f3df086dd
+PUSH COMPLETE! e188d374fa808fccc391791b9bce257f3df086dd
+=== push_now2 start 10 Dec 2026 10:38 ===
+Latest commit: e188d374fa808fccc391791b9bce257f3df086dd
+Base tree: 41ca6632066ccba5248e036b3b734b00aa46913b
+Remote files: 520
+Local files: 461
+To push: 0
+NOTHING TO PUSH — UP TO DATE
+=== push_now2 start 10 Dec 2026 15:11 ===
+Latest commit: e188d374fa808fccc391791b9bce257f3df086dd
+Base tree: 41ca6632066ccba5248e036b3b734b00aa46913b
+Remote files: 520
+Local files: 462
+To push: 1
+blob 1/1 OK: database/migrations/2026_12_30_100001_fix_admin_gmail_role.php
+Blobs created: 1
+Tree chunk 1 OK: ad7272993a5f76f2c3e222779139e6f3ad8669c2
+Commit: 585ef20e81e90f77a6683d7dac9c764bcb80bd2b
+PUSH COMPLETE! 585ef20e81e90f77a6683d7dac9c764bcb80bd2b
