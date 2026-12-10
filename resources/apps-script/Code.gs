@@ -1,83 +1,85 @@
 /**
- * Learning Curve — Google Sheets Sync Web App (Apps Script)
- * Version: 2026-12 v5
+ * Learning Curve — Google Sheets Web App (Apps Script)
+ * Version: 2026-12 v6 — Complete, production-ready
  *
- * Supports:
- *   action=sync           → upsert single row (by id column)
- *   action=delete         → delete row by id
- *   action=clear_and_load → clear sheet + bulk load rows (chunked OK)
- *   action=ping           → health check
+ * Handles ALL 35+ sheets synced by GoogleSheetHelper.php:
  *
- * Sheet prefixes:
- *   U - *   User-side data
- *   A - *   Admin/Staff-side data
- *   C - *   Campus program data
+ * USER SIDE  (U - *)
+ *   U - Users, Enrollments, Task Submissions, Support Tickets, Ticket Replies,
+ *   Chat Messages, Certificates, Data Exports, Notes, Bookmarks, Student Feedbacks,
+ *   Course Feedbacks
  *
- * Deploy as: Execute as ME, Access: Anyone
+ * ADMIN SIDE (A - *)
+ *   A - Courses, Tasks, Announcements, Ads, Staff, Staff Work Logs,
+ *   Salary Payments, Finance Accounts, Finance Transactions, Activity Logs,
+ *   Mail Logs, Site Settings, Scheduled Payments, Team Collaborations,
+ *   Technical Reports
+ *
+ * CAMPUS SIDE (C - *)
+ *   C - Campus Students, Campus Enrollments, Campus Domains, Institute Admins,
+ *   College Departments, College Exams, Exam Results, Exam Questions,
+ *   Exam Answers, Result Inquiries
+ *
+ * Actions:
+ *   sync           → upsert row by 'id'
+ *   delete         → delete row by 'id'
+ *   clear_and_load → clear sheet + bulk insert all rows
+ *   ping           → health check (GET or POST)
+ *
+ * Deploy: Execute as ME, Access: Anyone
  */
 
-// ── Entry points ─────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// ENTRY POINTS
+// ─────────────────────────────────────────────────────────────────────────────
 
 function doPost(e) {
   return handleRequest(e);
 }
 
 function doGet(e) {
-  // Allow GET for ping/health checks
-  var params = e.parameter || {};
+  var params = (e && e.parameter) ? e.parameter : {};
   if (params.action === 'ping') {
-    return jsonResponse({ ok: true, msg: 'Learning Curve Sheets v5 online', ts: new Date().toISOString() });
+    return jsonOk({ msg: 'Learning Curve Sheets v6 OK', ts: new Date().toISOString() });
   }
-  return jsonResponse({ ok: false, error: 'Use POST for data operations. GET only supports action=ping.' });
+  return jsonOk({ msg: 'Learning Curve Sheets v6 — Use POST for data operations.' });
 }
 
-// ── Core handler ─────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// CORE HANDLER
+// ─────────────────────────────────────────────────────────────────────────────
 
 function handleRequest(e) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
   } catch (lockErr) {
-    return jsonResponse({ ok: false, error: 'Lock timeout — another sync is in progress. Retry in 30s.' });
+    return jsonErr('Lock timeout — another sync is running. Retry in 30s.');
   }
 
   try {
-    // Parse payload — supports both JSON body and form-encoded
-    var payload = {};
-    if (e && e.postData) {
-      if (e.postData.type === 'application/json') {
-        try { payload = JSON.parse(e.postData.contents || '{}'); } catch(je) { payload = {}; }
-      } else {
-        payload = e.parameter || {};
-      }
-    } else if (e && e.parameter) {
-      payload = e.parameter;
-    }
+    var payload = parsePayload(e);
+    var action    = String(payload.action || 'sync').trim().toLowerCase();
+    var sheetName = String(payload.sheet  || '').trim();
 
-    var action    = String(payload.action || 'sync');
-    var sheetName = String(payload.sheet  || '');
-
-    // ── Ping ──────────────────────────────────────────────────────────────
     if (action === 'ping') {
-      return jsonResponse({ ok: true, msg: 'Learning Curve Sheets v5 online', ts: new Date().toISOString() });
+      return jsonOk({ msg: 'Learning Curve Sheets v6 OK', ts: new Date().toISOString() });
     }
 
     if (!sheetName) {
-      return jsonResponse({ ok: false, error: 'Missing required field: sheet' });
+      return jsonErr('Missing required field: sheet');
     }
 
     var ss    = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = getOrCreateSheet(ss, sheetName);
+    var sheet = getOrCreate(ss, sheetName);
 
-    // ── Clear + Bulk Load ─────────────────────────────────────────────────
+    // ── CLEAR + BULK LOAD ─────────────────────────────────────────────────
     if (action === 'clear_and_load') {
       var rows = parseRows(payload.rows);
-
-      // Always clear first
       sheet.clearContents();
 
       if (rows.length === 0) {
-        return jsonResponse({ ok: true, sheet: sheetName, rows: 0, action: 'cleared' });
+        return jsonOk({ sheet: sheetName, rows: 0, action: 'cleared' });
       }
 
       var headers = Object.keys(rows[0]);
@@ -86,68 +88,73 @@ function handleRequest(e) {
       for (var i = 0; i < rows.length; i++) {
         var row = [];
         for (var j = 0; j < headers.length; j++) {
-          var v = rows[i][headers[j]];
-          row.push(formatCell(v));
+          row.push(cellValue(rows[i][headers[j]]));
         }
         matrix.push(row);
       }
 
       sheet.getRange(1, 1, matrix.length, headers.length).setValues(matrix);
-      formatHeader(sheet, headers.length);
+      styleHeader(sheet, headers.length);
+      autoResizeCols(sheet, headers.length);
 
-      return jsonResponse({ ok: true, sheet: sheetName, rows: rows.length, action: 'clear_and_load' });
+      return jsonOk({ sheet: sheetName, rows: rows.length, action: 'clear_and_load' });
     }
 
-    // ── Delete row ────────────────────────────────────────────────────────
+    // ── DELETE ROW BY ID ──────────────────────────────────────────────────
     if (action === 'delete') {
-      var delId   = String(payload.id || '');
-      if (!delId) return jsonResponse({ ok: false, error: 'Missing id for delete' });
+      var delId = String(payload.id !== undefined ? payload.id : '').trim();
+      if (!delId) return jsonErr('Missing id for delete');
 
-      var data    = sheet.getDataRange().getValues();
+      var data = sheet.getDataRange().getValues();
       var deleted = 0;
-      for (var rIdx = data.length - 1; rIdx >= 1; rIdx--) {
-        if (String(data[rIdx][0]) === delId) {
-          sheet.deleteRow(rIdx + 1);
+      for (var r = data.length - 1; r >= 1; r--) {
+        if (String(data[r][0]).trim() === delId) {
+          sheet.deleteRow(r + 1);
           deleted++;
         }
       }
-      return jsonResponse({ ok: true, sheet: sheetName, deleted: deleted, id: delId });
+      return jsonOk({ sheet: sheetName, deleted: deleted, id: delId });
     }
 
-    // ── Upsert single row (default: action=sync) ──────────────────────────
+    // ── UPSERT SINGLE ROW (action=sync, default) ──────────────────────────
     var clean = {};
     for (var k in payload) {
-      if (k !== 'sheet' && k !== 'action') clean[k] = payload[k];
+      if (k !== 'sheet' && k !== 'action') {
+        clean[k] = payload[k];
+      }
     }
     var keys = Object.keys(clean);
     if (keys.length === 0) {
-      return jsonResponse({ ok: false, error: 'No data fields provided for sync' });
+      return jsonErr('No data fields provided for sync');
     }
 
-    // Ensure header row exists
+    // Ensure header row
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(keys);
-      formatHeader(sheet, keys.length);
+      styleHeader(sheet, keys.length);
+      autoResizeCols(sheet, keys.length);
     }
 
     var sheetData = sheet.getDataRange().getValues();
-    var hdrs      = sheetData[0];
+    var hdrs      = sheetData[0].map(String);
 
-    // Merge any new columns that don't exist yet
+    // Add any new columns dynamically
     for (var ci = 0; ci < keys.length; ci++) {
       if (hdrs.indexOf(keys[ci]) === -1) {
         hdrs.push(keys[ci]);
-        sheet.getRange(1, hdrs.length).setValue(keys[ci]).setFontWeight('bold');
+        var newCol = hdrs.length;
+        sheet.getRange(1, newCol).setValue(keys[ci]);
+        styleHeader(sheet, newCol);
       }
     }
 
-    var rowValues = hdrs.map(function(h) { return clean[h] !== undefined ? formatCell(clean[h]) : ''; });
-    var targetId  = String(clean.id || '');
-    var foundRow  = -1;
+    var rowVals  = hdrs.map(function(h) { return clean[h] !== undefined ? cellValue(clean[h]) : ''; });
+    var targetId = String(clean.id !== undefined ? clean.id : '').trim();
+    var foundRow = -1;
 
     if (targetId) {
       for (var idx = 1; idx < sheetData.length; idx++) {
-        if (String(sheetData[idx][0]) === targetId) {
+        if (String(sheetData[idx][0]).trim() === targetId) {
           foundRow = idx + 1;
           break;
         }
@@ -155,63 +162,222 @@ function handleRequest(e) {
     }
 
     if (foundRow > 0) {
-      sheet.getRange(foundRow, 1, 1, hdrs.length).setValues([rowValues]);
-      return jsonResponse({ ok: true, sheet: sheetName, action: 'updated', id: targetId });
+      sheet.getRange(foundRow, 1, 1, hdrs.length).setValues([rowVals]);
+      return jsonOk({ sheet: sheetName, action: 'updated', id: targetId });
     } else {
-      sheet.appendRow(rowValues);
-      return jsonResponse({ ok: true, sheet: sheetName, action: 'inserted', id: targetId });
+      sheet.appendRow(rowVals);
+      return jsonOk({ sheet: sheetName, action: 'inserted', id: targetId });
     }
 
   } catch (err) {
-    return jsonResponse({ ok: false, error: err.message, stack: err.stack });
+    return jsonErr(err.message + (err.stack ? ' | ' + err.stack.substring(0, 300) : ''));
   } finally {
     lock.releaseLock();
   }
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
 
-function getOrCreateSheet(ss, name) {
-  var sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
+function parsePayload(e) {
+  if (!e) return {};
+  if (e.postData) {
+    if (e.postData.type === 'application/json') {
+      try { return JSON.parse(e.postData.contents || '{}'); } catch(je) { return {}; }
+    }
+    // form-encoded
+    return e.parameter || {};
   }
-  return sheet;
+  return e.parameter || {};
 }
 
-function parseRows(rawRows) {
-  if (!rawRows) return [];
-  if (typeof rawRows === 'string') {
-    try { return JSON.parse(rawRows); } catch(e) { return []; }
+function parseRows(raw) {
+  if (!raw) return [];
+  if (typeof raw === 'string') {
+    try { var r = JSON.parse(raw); return Array.isArray(r) ? r : []; } catch(e) { return []; }
   }
-  if (Array.isArray(rawRows)) return rawRows;
-  return [];
+  return Array.isArray(raw) ? raw : [];
 }
 
-function formatCell(v) {
+/** Sanitise a cell value — no undefined/null/object weirdness */
+function cellValue(v) {
   if (v === null || v === undefined) return '';
   if (typeof v === 'boolean')        return v ? 'Yes' : 'No';
-  return String(v);
+  if (typeof v === 'object')         return JSON.stringify(v).substring(0, 500);
+  var s = String(v).trim();
+  // Prevent formula injection
+  if (s.length > 0 && (s[0] === '=' || s[0] === '+' || s[0] === '-' || s[0] === '@')) {
+    return "'" + s;
+  }
+  return s;
 }
 
-function formatHeader(sheet, colCount) {
+function getOrCreate(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  return sh;
+}
+
+function styleHeader(sheet, colCount) {
   if (colCount < 1) return;
-  var hRange = sheet.getRange(1, 1, 1, colCount);
-  hRange.setFontWeight('bold');
-  hRange.setBackground('#1e3a2f');
-  hRange.setFontColor('#ffffff');
-  hRange.setWrap(false);
+  try {
+    var hRange = sheet.getRange(1, 1, 1, colCount);
+    hRange.setFontWeight('bold')
+          .setBackground('#1a3a28')
+          .setFontColor('#ffffff')
+          .setWrap(false)
+          .setFontSize(10);
+  } catch(e) {}
 }
 
-function jsonResponse(obj) {
+function autoResizeCols(sheet, colCount) {
+  try {
+    for (var i = 1; i <= colCount; i++) {
+      sheet.autoResizeColumn(i);
+    }
+  } catch(e) {}
+}
+
+function jsonOk(obj) {
+  obj.ok = true;
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// ── Manual trigger: Full DB sync from Apps Script side (optional) ─────────────
-// Not used by Laravel — Laravel calls the webhook. This is for manual testing.
+function jsonErr(msg) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: false, error: msg }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SHEET REGISTRY — defines expected headers for each sheet
+// Used by setupAllSheets() to pre-create sheets with correct headers
+// ─────────────────────────────────────────────────────────────────────────────
+
+var SHEET_HEADERS = {
+  // USER SIDE
+  'U - Users':            ['id','name','email','role','status','registered_at'],
+  'U - Enrollments':      ['id','user_id','user_name','course_id','course_title','progress','enrolled_at'],
+  'U - Task Submissions': ['id','user','task','course','status','grade','points','submitted_at'],
+  'U - Support Tickets':  ['id','user','subject','category','priority','status','created_at'],
+  'U - Ticket Replies':   ['id','ticket_id','user','is_admin','message','created_at'],
+  'U - Chat Messages':    ['id','user','session','message','is_admin','is_read','status','created_at'],
+  'U - Certificates':     ['id','user_id','user_name','course_id','course_title','progress','completed_at'],
+  'U - Data Exports':     ['id','user','type','action','status','file_size','created_at'],
+  'U - Notes':            ['id','user','topic','note_preview','created_at'],
+  'U - Bookmarks':        ['id','user','topic','created_at'],
+  'U - Student Feedbacks':['id','student_type','category','rating','subject','message','status','created_at'],
+  'U - Course Feedbacks': ['id','user','course','emoji_rating','comment','created_at'],
+
+  // ADMIN SIDE
+  'A - Courses':           ['id','title','category','level','instructor','published','price','duration','created_at'],
+  'A - Tasks':             ['id','title','course','points','due_date','assigned_to','created_at'],
+  'A - Announcements':     ['id','title','body','active','created_at'],
+  'A - Ads':               ['id','title','powered_by','type','total_amount','advance_paid','due_amount','active','deadline','created_at'],
+  'A - Staff':             ['id','name','email','position','salary','currency','cycle','joining_date','status','created_at'],
+  'A - Staff Work Logs':   ['id','staff','date','clock_in','clock_out','hours','status'],
+  'A - Salary Payments':   ['id','staff','amount','currency','period','hours','status','paid_at'],
+  'A - Finance Accounts':  ['id','name','type','balance','currency','created_at'],
+  'A - Finance Transactions':['id','code','type','flow','sender','receiver','amount','status','notes','created_at'],
+  'A - Activity Logs':     ['id','user','action','model','model_id','detail','ip','created_at'],
+  'A - Mail Logs':         ['id','mail_type','recipient','recipient_name','user_id','success','sent_at','error'],
+  'A - Site Settings':     ['id','key','value','updated_at'],
+  'A - Scheduled Payments':['id','name','recipient','amount','day','time_ist','is_active','last_run_at'],
+  'A - Team Collaborations':['id','title','department','priority','status','due_date','created_at'],
+  'A - Technical Reports': ['id','title','status','priority','created_at'],
+
+  // CAMPUS SIDE
+  'C - Campus Students':     ['id','name','email','college','student_id','department','semester','status','email_verified','registered_at','approved_at'],
+  'C - Campus Enrollments':  ['id','student','email','course','progress','completed_at','enrolled_at'],
+  'C - Campus Domains':      ['id','domain','college_name','is_active','created_at'],
+  'C - Institute Admins':    ['id','college_name','email','contact_person','phone','domain','status','website','registered_at'],
+  'C - College Departments': ['id','college','name','code','head_name','is_active','created_at'],
+  'C - College Exams':       ['id','college','title','subject','exam_date','start_time','duration','total_marks','status','published_at'],
+  'C - Exam Results':        ['id','exam','student','email','score','status','submitted_at'],
+  'C - Exam Questions':      ['id','exam_id','type','question','option_a','option_b','option_c','option_d','correct_answer','marks','order'],
+  'C - Exam Answers':        ['id','attempt_id','question_id','selected_option','answer_text','is_correct','marks_awarded'],
+  'C - Result Inquiries':    ['id','exam','student','subject','status','response','created_at']
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MANUAL TRIGGER: Run from Apps Script Editor to pre-create all sheets
+// ─────────────────────────────────────────────────────────────────────────────
+
+function setupAllSheets() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var created = 0;
+  var skipped = 0;
+
+  for (var name in SHEET_HEADERS) {
+    var headers = SHEET_HEADERS[name];
+    var sh = ss.getSheetByName(name);
+
+    if (!sh) {
+      sh = ss.insertSheet(name);
+      sh.appendRow(headers);
+      styleHeader(sh, headers.length);
+      autoResizeCols(sh, headers.length);
+      created++;
+    } else {
+      // Sheet exists — ensure headers are correct
+      if (sh.getLastRow() === 0) {
+        sh.appendRow(headers);
+        styleHeader(sh, headers.length);
+        autoResizeCols(sh, headers.length);
+      } else {
+        // Add any missing columns
+        var existing = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+        for (var i = 0; i < headers.length; i++) {
+          if (existing.indexOf(headers[i]) === -1) {
+            sh.getRange(1, existing.length + 1).setValue(headers[i]);
+            styleHeader(sh, existing.length + 1);
+            existing.push(headers[i]);
+          }
+        }
+      }
+      skipped++;
+    }
+  }
+
+  SpreadsheetApp.getUi().alert(
+    'Setup complete!\nCreated: ' + created + ' sheets\nUpdated: ' + skipped + ' existing sheets'
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MANUAL TRIGGER: Test ping
+// ─────────────────────────────────────────────────────────────────────────────
+
 function testPing() {
-  var result = UrlFetchApp.fetch(ScriptApp.getService().getUrl() + '?action=ping');
-  Logger.log(result.getContentText());
+  var url = ScriptApp.getService().getUrl();
+  if (!url) { Logger.log('No deployment URL found. Deploy as web app first.'); return; }
+  var r = UrlFetchApp.fetch(url + '?action=ping');
+  Logger.log('Ping response: ' + r.getContentText());
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MANUAL TRIGGER: Clear all data (keep headers) — USE WITH CAUTION
+// ─────────────────────────────────────────────────────────────────────────────
+
+function clearAllData() {
+  var ui = SpreadsheetApp.getUi();
+  var resp = ui.alert('⚠️ Clear ALL sheet data?', 'This will delete all rows (keeping headers) in every sheet. Cannot be undone.', ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { ui.alert('Cancelled.'); return; }
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets();
+  var cleared = 0;
+
+  for (var i = 0; i < sheets.length; i++) {
+    var sh = sheets[i];
+    var lastRow = sh.getLastRow();
+    if (lastRow > 1) {
+      sh.deleteRows(2, lastRow - 1);
+      cleared++;
+    }
+  }
+  ui.alert('Cleared ' + cleared + ' sheets (data rows removed, headers kept).');
 }
