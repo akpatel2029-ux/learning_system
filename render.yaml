@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: learning-system
+    name: learning-curve-lj
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
@@ -29,11 +29,10 @@ services:
         value: wcDzmgoffuZJTg1exS82NK4DWv5ZhXJZ
       - key: DB_SSLMODE
         value: require
-      # Render URL — required for HTTPS session cookies
+      # Render URL — HTTPS session cookies
       - key: APP_URL
-        value: https://learning-system-1-ba9g.onrender.com
-      # Email — Render free plan blocks SMTP ports, so mail goes via Brevo's HTTPS API.
-      # Set BREVO_API_KEY in the Render dashboard (Environment tab).
+        value: https://learning-curve-lj.onrender.com
+      # Email via Brevo HTTPS API (Render free plan blocks SMTP)
       - key: MAIL_MAILER
         value: brevo
       - key: BREVO_API_KEY
@@ -42,3 +41,6 @@ services:
         value: noreplychatzone@gmail.com
       - key: MAIL_FROM_NAME
         value: "Learning Curve"
+      # Build version tag — bump to force redeploy
+      - key: BUILD_VERSION
+        value: "2026-12-11-v2"
