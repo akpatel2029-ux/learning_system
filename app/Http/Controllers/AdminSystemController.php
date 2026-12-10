@@ -271,21 +271,34 @@ class AdminSystemController extends Controller
     public function liveCode(Request $request)
     {
         $allowedRoots = [
-            'app'                 => app_path(),
-            'routes'              => base_path('routes'),
-            'resources/views'     => resource_path('views'),
-            'database/migrations' => database_path('migrations'),
-            'config'              => config_path(),
+            'app/Http/Controllers'   => app_path('Http/Controllers'),
+            'app/Http/Middleware'    => app_path('Http/Middleware'),
+            'app/Models'             => app_path('Models'),
+            'app/Mail'               => app_path('Mail'),
+            'app/Helpers'            => app_path('Helpers'),
+            'app/Console/Commands'   => app_path('Console/Commands'),
+            'routes'                 => base_path('routes'),
+            'resources/views'        => resource_path('views'),
+            'resources/apps-script'  => resource_path('apps-script'),
+            'database/migrations'    => database_path('migrations'),
+            'config'                 => config_path(),
+            'docker'                 => base_path('docker'),
+            'public'                 => public_path(),
         ];
+
+        // Filter out non-existent dirs
+        $allowedRoots = array_filter($allowedRoots, fn($d) => is_dir($d));
 
         $files = [];
         foreach ($allowedRoots as $prefix => $dir) {
-            if (!is_dir($dir)) continue;
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {
                 if (!$file->isFile()) continue;
                 $ext = strtolower($file->getExtension());
-                if (!in_array($ext, ['php', 'js', 'css', 'json', 'md'])) continue;
+                if (!in_array($ext, ['php', 'js', 'css', 'json', 'md', 'yaml', 'yml', 'sh', 'env', 'txt', 'gs', 'blade'])) continue;
+                // Skip compiled/cache files in public/build
+                $abs = str_replace('\\', '/', $file->getPathname());
+                if (str_contains($abs, '/public/build/') || str_contains($abs, '/public/storage/')) continue;
                 $rel = str_replace('\\', '/', $prefix . '/' . ltrim(substr($file->getPathname(), strlen($dir)), '\\/'));
                 $files[] = [
                     'path' => $rel,
@@ -307,7 +320,7 @@ class AdminSystemController extends Controller
         if ($candidate && $baseReal && str_starts_with($candidate, $baseReal) && is_file($candidate)) {
             $norm = str_replace('\\', '/', ltrim(substr($candidate, strlen($baseReal)), '\\/'));
             foreach (array_keys($allowedRoots) as $prefix) {
-                if (str_starts_with($norm, $prefix . '/')) {
+                if (str_starts_with($norm, $prefix . '/') || $norm === $prefix) {
                     $isAllowed = true;
                     $selectedPath = $norm;
                     break;
