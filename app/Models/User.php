@@ -12,6 +12,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = ['name', 'email', 'password', 'role', 'is_blocked',
+                           'deleted_at', 'permanent_delete_at',
                            'auto_change_pass', 'auto_change_pass_date', 'auto_change_pass_value',
                            'created_by', 'position', 'department', 'employee_id', 'avatar',
                            'salary', 'salary_currency', 'salary_cycle', 'joining_date', 'staff_notes',
@@ -25,6 +26,8 @@ class User extends Authenticatable
             'email_verified_at'      => 'datetime',
             'password'               => 'hashed',
             'is_blocked'             => 'boolean',
+            'deleted_at'             => 'datetime',
+            'permanent_delete_at'    => 'datetime',
             'auto_change_pass'       => 'boolean',
             'auto_change_pass_date'  => 'date',
             'joining_date'           => 'date',

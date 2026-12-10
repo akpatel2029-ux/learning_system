@@ -82,5 +82,25 @@
             <div class="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/30"><span class="text-slate-500">Domain</span><span class="font-bold text-slate-700 dark:text-slate-300">@{{ $student->getCollegeDomain() }}</span></div>
         </div>
     </div>
+
+    {{-- Danger Zone: Self-Delete Account (30-Day Restore Window) --}}
+    <div class="glass-card p-5 border border-rose-200">
+        <h3 class="font-extrabold text-rose-700 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation"></i> Delete Account
+        </h3>
+        <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+            You can delete your college account anytime. After deletion, you have <strong>30 days</strong> to restore it by logging back in. After 30 days, all data is permanently deleted.
+        </p>
+        @error('delete_password')
+            <p class="text-xs text-rose-600 font-bold mt-2">{{ $message }}</p>
+        @enderror
+        <form method="POST" action="{{ route('campus.account.delete.campus') }}" class="mt-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center" onsubmit="return confirm('Delete your college account? You can restore it within 30 days.')">
+            @csrf
+            <input type="password" name="password" required placeholder="Confirm your password..." class="inp text-xs max-w-xs">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                Delete My Account
+            </button>
+        </form>
+    </div>
 </div>
 @endsection

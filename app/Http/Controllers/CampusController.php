@@ -144,10 +144,24 @@ class CampusController extends Controller
             'password'      => 'required',
         ]);
 
+        \App\Http\Controllers\AccountDeletionController::purgeExpiredAccounts();
+
         $student = CampusStudent::where('college_email', strtolower($request->college_email))->first();
 
         if (!$student || !Hash::check($request->password, $student->password)) {
             return back()->withErrors(['college_email' => 'Invalid email or password.'])->onlyInput('college_email');
+        }
+
+        if ($student->deleted_at) {
+            if ($student->permanent_delete_at && now()->gt($student->permanent_delete_at)) {
+                \App\Http\Controllers\AccountDeletionController::purgeSingleAccount('campus', $student);
+                return back()->withErrors(['college_email' => 'Your 30-day restore period expired and your account has been permanently deleted.']);
+            }
+            session([
+                'restore_account_type' => 'campus',
+                'restore_account_id'   => $student->id,
+            ]);
+            return redirect()->route('account.restore.show');
         }
 
         if (!$student->email_verified) {

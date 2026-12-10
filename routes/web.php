@@ -764,6 +764,7 @@ Route::middleware(['auth', 'student', 'nocache'])->group(function () {
     Route::get('/profile',                            [App\Http\Controllers\ProfileController::class, 'show'])->name('profile');
     Route::get('/settings',                           [App\Http\Controllers\ProfileController::class, 'show'])->name('settings');
     Route::post('/profile',                           [App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/delete-account',            [\App\Http\Controllers\AccountDeletionController::class, 'deleteWebAccount'])->name('account.delete.web');
     Route::post('/profile/date-password',             [App\Http\Controllers\ProfileController::class, 'addDatePassword'])->name('profile.date-password.add');
     Route::post('/profile/date-password/{datePassword}/toggle', [App\Http\Controllers\ProfileController::class, 'toggleDatePassword'])->name('profile.date-password.toggle');
     Route::delete('/profile/date-password/{datePassword}',      [App\Http\Controllers\ProfileController::class, 'deleteDatePassword'])->name('profile.date-password.delete');
@@ -1240,6 +1241,7 @@ Route::prefix('campus')->name('campus.')->middleware(['campus', 'nocache'])->gro
     Route::get('/leaderboard',                      [\App\Http\Controllers\CampusController::class, 'leaderboard'])->name('leaderboard');
     Route::get('/profile',                          [\App\Http\Controllers\CampusController::class, 'profile'])->name('profile');
     Route::post('/profile',                         [\App\Http\Controllers\CampusController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/delete-account',          [\App\Http\Controllers\AccountDeletionController::class, 'deleteCampusAccount'])->name('account.delete.campus');
 
     // Campus Digital ID Card
     Route::get('/id-card',                          [\App\Http\Controllers\IdCardController::class, 'campusIdCard'])->name('id-card');

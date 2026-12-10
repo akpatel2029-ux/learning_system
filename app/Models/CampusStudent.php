@@ -13,7 +13,7 @@ class CampusStudent extends Authenticatable
     protected $fillable = [
         'name', 'college_email', 'password', 'college_name', 'student_id',
         'department', 'course', 'semester', 'academic_year', 'valid_until',
-        'phone', 'photo', 'status', 'rejection_reason',
+        'phone', 'photo', 'status', 'deleted_at', 'permanent_delete_at', 'rejection_reason',
         'approved_at', 'approved_by', 'otp', 'otp_expires_at', 'email_verified',
         'college_admin_id',
     ];
@@ -23,11 +23,13 @@ class CampusStudent extends Authenticatable
     protected function casts(): array
     {
         return [
-            'password'       => 'hashed',
-            'email_verified' => 'boolean',
-            'approved_at'    => 'datetime',
-            'otp_expires_at' => 'datetime',
-            'valid_until'    => 'date',
+            'password'            => 'hashed',
+            'email_verified'      => 'boolean',
+            'approved_at'         => 'datetime',
+            'otp_expires_at'      => 'datetime',
+            'valid_until'         => 'date',
+            'deleted_at'          => 'datetime',
+            'permanent_delete_at' => 'datetime',
         ];
     }
 

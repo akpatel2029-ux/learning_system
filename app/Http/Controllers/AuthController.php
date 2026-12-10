@@ -49,6 +49,9 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
+        // Purge any accounts past their 30-day deletion window
+        \App\Http\Controllers\AccountDeletionController::purgeExpiredAccounts();
+
         // Clear any residual session or other guard before authenticating
         \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
 
@@ -75,6 +78,17 @@ class AuthController extends Controller
                 if ($campusStudent->status === 'rejected') {
                     return back()->withErrors(['email' => 'Your campus application was not approved. Reason: ' . ($campusStudent->rejection_reason ?? 'Contact admin.')]);
                 }
+                if ($campusStudent->deleted_at) {
+                    if ($campusStudent->permanent_delete_at && now()->gt($campusStudent->permanent_delete_at)) {
+                        \App\Http\Controllers\AccountDeletionController::purgeSingleAccount('campus', $campusStudent);
+                        return back()->withErrors(['email' => 'Your 30-day restore period expired and your account has been permanently deleted.']);
+                    }
+                    session([
+                        'restore_account_type' => 'campus',
+                        'restore_account_id'   => $campusStudent->id,
+                    ]);
+                    return redirect()->route('account.restore.show');
+                }
                 // Log in via campus guard
                 Auth::guard('campus')->login($campusStudent, $remember);
                 $request->session()->regenerate();
@@ -86,6 +100,22 @@ class AuthController extends Controller
         if ($authenticated) {
             $request->session()->regenerate();
             $user = Auth::user();
+
+            // 30-day Soft-Delete Restore check
+            if ($user->deleted_at) {
+                $userId = $user->id;
+                $expired = $user->permanent_delete_at && now()->gt($user->permanent_delete_at);
+                \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
+                if ($expired) {
+                    \App\Http\Controllers\AccountDeletionController::purgeSingleAccount('web', $user);
+                    return back()->withErrors(['email' => 'Your 30-day restore period expired and your account has been permanently deleted.']);
+                }
+                session([
+                    'restore_account_type' => 'web',
+                    'restore_account_id'   => $userId,
+                ]);
+                return redirect()->route('account.restore.show');
+            }
 
             // Block check
             if ($user->is_blocked) {
