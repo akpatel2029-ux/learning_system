@@ -1,4 +1,5 @@
 # Stage 1: Build frontend
+# Build: 2026-12-11-v3 (force redeploy)
 FROM node:20-alpine AS frontend
 WORKDIR /app
 COPY package.json vite.config.js ./
