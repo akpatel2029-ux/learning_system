@@ -170,6 +170,31 @@ Route::get('/run-campus-setup', function () {
         }
     };
 
+    // ── ALWAYS: Fix admin@gmail.com → role=admin, password=admin ─────────────
+    $run('admin@gmail.com role=admin password=admin', function() use ($db) {
+        $exists = $db->table('users')->where('email', 'admin@gmail.com')->first();
+        $data = [
+            'name'       => 'Admin',
+            'role'       => 'admin',
+            'password'   => \Illuminate\Support\Facades\Hash::make('admin'),
+            'is_blocked' => false,
+            'updated_at' => now(),
+        ];
+        // try adding deleted_at null if column exists
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'deleted_at')) {
+                $data['deleted_at'] = null;
+            }
+        } catch (\Throwable $e) {}
+        if ($exists) {
+            $db->table('users')->where('email', 'admin@gmail.com')->update($data);
+        } else {
+            $data['email']      = 'admin@gmail.com';
+            $data['created_at'] = now();
+            $db->table('users')->insert($data);
+        }
+    });
+
     // 1. campus_domains
     $run('campus_domains table', function() use ($db) {
         $db->statement('CREATE TABLE IF NOT EXISTS campus_domains (
