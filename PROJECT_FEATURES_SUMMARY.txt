@@ -1,204 +1,655 @@
 ================================================================================
-     LEARNING CURVE SYSTEM - v5 COMPLETE SUMMARY & FEATURES (LATEST BUILD)
+     LEARNING CURVE LMS — COMPLETE FEATURES & SYSTEM DOCUMENTATION
+     Version: 6.0 (December 2026)   |   LJ University Project
 ================================================================================
-Generated for : Learning Curve LMS Project (LJ University)
-Doc Version   : v5.0
-Portals       : 6 (Student, Campus/College, Super Admin, Staff, Finance, Tech)
-Scale         : 260+ Routes | 45+ Controllers | 40+ DB Tables
 
-[ 1. TECH STACK (Yeh Sab Tech Use Hua Hai) ]
---------------------------------------------------------------------------------
-• Backend Framework : Laravel 12 (PHP 8.2+)
-• Database          : MySQL / PostgreSQL (Eloquent ORM, Migrations, Pivot Tables,
-                      Domain-based multi-tenant campus tables)
-• Frontend & UI     : Tailwind CSS, HTML5, Vanilla JS (poll-based live updates),
-                      FontAwesome 6 Icons
-• Fonts             : Plus Jakarta Sans & Outfit (Google Fonts)
-• PDF Generation    : DomPDF 3.1 (barryvdh/laravel-dompdf) — PDF Certificates
-• Email System      : Laravel Mailer + Custom MailLogger & DB Mail Logs
-• AI Integration    : Built-in AI Chat Assistant (doubt solving)
-• Deployment        : XAMPP local + Render (logs stderr pe stream hote hain)
-• Dev Tools         : /sys-status live debugger (tables, config, migrations,
-                      last 80 log lines, one-click setup buttons)
-• Security          : Multi-Department Role Auth, OTP Email Verification,
-                      Action-PIN for sensitive ops, Date-Password Security,
-                      CSRF Protection, Encrypted Passwords, Impersonation Audit
+Live URL     : https://learning-curve-lj.onrender.com
+GitHub       : https://github.com/akpatel2029-ux/learning_system
+Stack        : PHP 8.2 · Laravel 12 · PostgreSQL · Tailwind CSS · FontAwesome 6
+Portals      : 7 (Student, Campus Student, College Admin, Main Admin,
+                   Staff, Finance, Technical Team)
+Scale        : 300+ Routes | 55+ Controllers | 58 DB Tables | 65+ Migrations
+Deployed on  : Render.com (Docker) + External PostgreSQL (Render DB)
 
 ================================================================================
-[ 2. STUDENT SIDE FEATURES (User Portal) ]
+[ 1. TECH STACK ]
 ================================================================================
-1. Account & Security:
-   - Registration & Login (role: Student) + Email OTP verification + resend OTP.
-   - Forgot password → OTP verify → reset flow.
-   - Profile update, change password, Action PIN.
-   - Date-Password vault (add / toggle / delete) — day-specific secondary password.
-   - Privacy: full profile data export (download file ya email bhejo) + export
-     history tracker (GDPR-style "My Data").
 
-2. Course Exploration & Enrollment:
-   - Marketing Home Page + Public Course Catalog (search, category, level filters).
-   - Single Course Page: YouTube / Vimeo / direct MP4 video player.
-   - One-click Enroll / Unenroll, Course Feedback & ratings.
-   - "My Courses" with real-time Progress Bar (0-100%), video auto-complete.
-
-3. Student Dashboard & Analytics:
-   - Total Enrolled Courses, Hours Learned, Completed Courses, Certificates count.
-   - "My Learning Path" Continue Learning cards, calendar & attendance view.
-   - Progress index with per-course breakdown.
-
-4. Assignments & Submissions:
-   - Course tasks dekhna, submission text + file upload (max 10MB).
-   - Grade status (Pending vs Graded) + admin feedback.
-
-5. Certificate System (v5 upgraded):
-   - Assignments graded ya video complete → 100% progress → certificate unlock.
-   - High-quality landscape PDF preview + direct download.
-   - Automated congratulatory email, resend-by-email support.
-   - "My Certificates" gallery + public Demo Certificates (view/download).
-   - Admin Certificates Hub: centralized list, stats (issued, unique students,
-     delivered/failed mails), live PDF preview, one-click send/resend mail.
-
-6. Exams (Campus) [NEW in v5]:
-   - College exams: take, answer, submit — instant auto-graded result.
-
-7. AI Assistant [NEW in v5]:
-   - Built-in AI Chat (/ai/chat) for instant doubt solving, course-aware help.
-
-8. Game Zone [NEW in v5]:
-   - Multiplayer game lobby + invite system (accept / decline).
-   - Real-time move polling, resign option, global leaderboard.
-
-9. Support & Live Chat:
-   - Help Center ticket raise karna, live chat with support staff
-     (poll-based), chat close, notification center with read-all.
+Backend      : Laravel 12, PHP 8.2+
+Database     : PostgreSQL (Render) / MySQL (local XAMPP)
+ORM          : Laravel Eloquent + raw DB queries
+Frontend     : Blade Templates, Tailwind CSS CDN, Vanilla JS
+Fonts        : Plus Jakarta Sans (body), Outfit (headings)
+Icons        : FontAwesome 6.5.0
+PDF          : barryvdh/laravel-dompdf (certificates)
+Email        : SMTP Gmail + Brevo API (Render blocks SMTP ports)
+              Custom MailLogger — every mail logged to DB (mail_logs table)
+AI           : Built-in AI Chat Assistant (/ai/chat + /campus/ai-chat)
+Auth         : Multi-Guard (web, campus, college) + Multi-Department sessions
+Deployment   : Docker (Dockerfile + entrypoint.sh auto-migrate)
+Google Sync  : Google Apps Script Web App — 35 sheets synced
+Dev Tools    : /sys-status (live DB debugger), /run-campus-setup,
+               /run-exam-setup, /run-fix-admin-user
 
 ================================================================================
-[ 3. CAMPUS / COLLEGE PANEL (Institution Control) ] [NEW in v5]
+[ 2. LOGIN CREDENTIALS (Default) ]
 ================================================================================
-1. College Admin:
-   - College registration with logo, website, contact person, notes.
-   - Pending → Approved workflow (super admin approves).
-   - Campus Domains: custom domain mapping, active toggle, delete.
 
-2. Campus Students:
-   - Manual add + bulk import, approve (OTP) / reject with reason.
-   - Status management, auto-approve-all mode, per-student course
-     enroll / unenroll.
-
-3. Exam Engine:
-   - Create exams + question bank, publish / unpublish.
-   - Attempts, answers, auto-graded results.
-   - One-time exam setup route (instant DB bootstrap).
+Main Admin   : admin@gmail.com          / admin
+               admin@learningcurve.com  / admin123
+Staff        : (created by admin — /admin/staff/create)
+Finance      : (created by admin — /admin/finance-team)
+College      : /college/register → pending → admin approves
+Campus Std   : /campus/register → OTP email → college admin approves
+Student      : /register (self-register, role=student)
 
 ================================================================================
-[ 4. ADMIN & STAFF SIDE FEATURES (Admin Control Hub) ]
+[ 3. PORTALS OVERVIEW ]
 ================================================================================
-1. Multi-Department Panel Selection:
-   - Panel switcher + department switch (verify department PIN).
-   - Admin, Staff, Finance — alag-alag isolated logins.
 
-2. Admin Dashboard & Metrics:
-   - Live counts: users, active courses, pending submissions, sent mails,
-     daily activity. Analytics dashboard (growth, engagement).
+─────────────────────────────────────────────────────
+ A) MAIN ADMIN PANEL  (/admin)
+─────────────────────────────────────────────────────
+ Login: /admin/login → panel-select → 5 departments
 
-3. User Management (/admin/users):
-   - Search, role & status filters, bulk actions (block, unblock, delete,
-     role change), user detail drawer (enrollment + activity history).
-   - Google Sheet link & user sync + sheet-link button.
-   - Master Export: full dataset download ya email me bhejo
-     (AdminMasterExportController) + data export tracker.
+ Panel Select (5 cards):
+   1. Main Admin Panel     — full system access
+   2. Staff Department     — work logs, attendance, salary
+   3. Finance Department   — payroll, transactions
+   4. Technical Team Panel — bug reports, tech issues
+   5. College/Campus Panel — institutes, campus students
 
-4. Course & Assignment Management:
-   - CRUD courses, toggle publish, video upload/link, bulk courses, toggle.
-   - Task creation (points, due date) + submission grading system.
+ Admin Dashboard:
+   • Total users, students, instructors, staff, new this month
+   • Total courses, published, tasks, submissions, pending grading
+   • Blocked users, enrollments, completed, mails sent
+   • College students count, colleges count
+   • Recent users list
 
-5. Enrollments Management:
-   - All enrollments with progress bars, manual enroll modal, unenroll,
-     100% students ke liye certificate badge + quick actions.
+ User Management (/admin/users):
+   • Search + role/status filters
+   • Bulk actions: block/unblock, delete, role change
+   • User detail drawer: enrollment history + activity logs
+   • Google Sheet sync per user
+   • Impersonate any user (start/stop with audit trail)
 
-6. Announcements, Ads & Mail [v5 expanded]:
-   - Announcements CRUD + toggle on/off.
-   - Ad manager with enable/disable switch.
-   - Broadcast mail composer with custom CTA, mail logs,
-     notification auto-send engine, inbox with reply / mark-read.
+ Course Management (/admin/courses):
+   • CRUD courses — title, description, category, level
+   • Video: YouTube/Vimeo URL or direct MP4
+   • Publish/unpublish toggle
+   • Bulk course operations
 
-7. Monitoring & Power Tools [NEW in v5]:
-   - Activity logs with one-click clear.
-   - Impersonation: kisi bhi user ke roop me login (start/stop) —
-     full audit trail ke saath.
-   - Support console: reply, status, transfer; ticket queue management.
-   - Staff holiday manager; settings: maintenance mode toggle, update.
+ Task & Submission Management:
+   • Create tasks per course (points, due date, instructions)
+   • Grade submissions — approve/reject + feedback
+   • Pending grading queue
 
-8. Attendance & Staff Management:
-   - Staff work logs & attendance (clock-in / clock-out), holidays.
-   - Finance integration for salary payments.
+ Enrollment Management (/admin/enrollments):
+   • All enrollments with progress bars
+   • Manual enroll/unenroll
+   • Certificate badge for 100% completed students
 
-9. System Tools [NEW in v5]:
-   - /sys-status: DB tables, config, migrations, logs — live debugger.
-   - One-click buttons: Campus Table Setup, Exam System Setup,
-     Fix Campus+College (full backfill).
-   - DataExportTracker: konsa export chala, kab, kisne.
+ Announcements (/admin/announcements):
+   • CRUD + toggle active/inactive
+   • Auto-displayed on student dashboard
+
+ Ads Manager (/admin/ads):
+   • Create/edit ads with powered_by, type, amounts
+   • Enable/disable, deadline tracking
+
+ Mail System:
+   • Broadcast mail composer with custom CTA button
+   • Mail logs: all sent mails tracked (success/fail)
+   • Admin direct mail to any user
+   • Inbox: reply, mark-read, notifications
+
+ Certificates Hub (/admin/certificates):
+   • All issued certificates list
+   • Per-user PDF preview
+   • One-click send/resend to email
+   • Stats: issued, delivered, failed
+
+ Activity Logs (/admin/activity-logs):
+   • Every admin action logged with IP, model, description
+   • Searchable + clearable
+
+ Master Export (/admin/master-export):
+   • Full dataset CSV/Excel download
+   • Or email the export to admin
+   • DataExportTracker: history of all exports
+
+ Google Sheets Sync:
+   • One-click sync all DB → Google Sheets
+   • 35 sheets: U-*, A-*, C-* prefixed
+   • Route: POST /admin/website-data/sync-sheets
+
+ Staff Management (/admin/staff):
+   • Create/edit staff accounts
+   • Set salary, currency, cycle, joining date, bank details
+   • Salary payment history
+   • Date-password vault management
+
+ Finance Team (/admin/finance-team):
+   • Create/edit finance department users
+   • Block/unblock finance team members
+
+ Settings (/admin/settings):
+   • Maintenance mode toggle
+   • Site settings key-value store
+
+ Campus Management (/admin/campus):
+   • Campus student approval/rejection
+   • Domain management (add/toggle/delete)
+   • Per-college analytics
+
+ College Management (/admin/colleges):
+   • List all registered colleges
+   • Approve/reject/block colleges
+   • View college students + details
+
+ Analytics (/admin/analytics):
+   • User growth charts
+   • Course engagement metrics
+   • Enrollment trends
+
+ Technical Team (/admin/tech-reports):
+   • View all bug reports with screenshots
+   • Assign to engineer, update status
+   • Add admin notes, resolve
+
+ Technical Dashboard (/admin/tech-dashboard):
+   • Server info: PHP, Laravel, OS, memory, disk
+   • DB tables + row counts + column inspector
+   • Code structure stats: controllers, models, views, routes
+   • API endpoints list
+   • Error log viewer (last 50 lines)
+   • Recent activity monitor
+
+ Live Code Explorer (/admin/live-code):
+   • Browse ALL source files: Controllers, Models, Views,
+     Routes, Migrations, Config, Docker, Public, Apps Script
+   • Syntax highlighting (highlight.js — PHP, Blade, JS, YAML, Bash)
+   • Category filter tabs
+   • Line numbers + Copy button + Word wrap toggle
+   • File size shown per file
+
+ Website Data (/admin/website-data):
+   • Full data browser: students, college students, colleges,
+     admins, staff, finance, departments, exams, results,
+     salary payments, transactions, feedback, inquiries,
+     chats, activity logs
+   • Search + 50 latest records per category
+
+ Developer Team (/admin/tech-team):
+   • 3 developers with photo, role, university, verification code
+
+ Impersonation (/admin/users/{user}/impersonate):
+   • Login as any user to test their experience
+   • Auto-logged in activity_logs
+   • Stop impersonation → return to admin
+
+─────────────────────────────────────────────────────
+ B) STAFF PORTAL  (/staff-portal)
+─────────────────────────────────────────────────────
+ Login: /staff/login (separate from admin)
+
+ Attendance:
+   • Clock-in / clock-out per day
+   • Mark present button
+   • Status check (am I clocked in?)
+   • Work history with hours
+
+ Team Chat (/staff-portal/chat):
+   • Live poll-based messaging with other staff
+   • Per-session chat view, transfer, close
+
+ Support Tickets (/staff-portal/tickets):
+   • Reply to user tickets
+   • Update status (open/in-progress/closed)
+   • Transfer to another staff
+
+ Game Zone (/staff-portal/gamezone):
+   • Invite other staff to play
+   • Accept/decline game invites
+   • Real-time move polling
+   • Resign option
+   • Global leaderboard
+
+ Staff Calendar (/staff-portal/calendar):
+   • Holiday calendar view
+
+ Digital ID Card (/staff-portal/id-card):
+   • Professional staff ID with photo
+   • Download as PDF
+
+ Technical Reports (/staff-portal/tech-reports):
+   • View + manage bug reports
+   • Update status, assign, add notes
+
+ Technical Dashboard (/staff-portal/tech-dashboard):
+   • Same as admin tech dashboard
+
+ Live Code (/staff-portal/live-code):
+   • Same as admin live code explorer
+
+ Bank Details:
+   • Update bank account, IFSC, holder name
+
+─────────────────────────────────────────────────────
+ C) FINANCE DEPARTMENT  (/finance)
+─────────────────────────────────────────────────────
+ Login: /finance/login (password verified)
+
+ Finance Dashboard:
+   • Total balance, income, expenses
+   • Recent transactions summary
+
+ Transactions (/finance/transactions):
+   • Income/expense ledger
+   • Transaction codes, types, flow
+   • Sender/receiver names
+   • Status: pending/completed/failed
+
+ Salary Payments (/finance/salary):
+   • Process staff salary payments
+   • Mark paid, payment receipts
+   • Period labels, hours worked
+
+ Finance History (/finance/history):
+   • Full transaction history with filters
+
+ Finance Report (/finance/report):
+   • Summary reports by period
+
+ Scheduled Payments (/finance/scheduled):
+   • Automatic recurring payments
+   • Day-of-month + time (IST)
+   • Enable/disable, manual run
+
+ Finance Accounts (/finance/accounts):
+   • Multiple accounts (Reserve Bank, Operating, etc.)
+   • Balance tracking per account
+
+─────────────────────────────────────────────────────
+ D) COLLEGE ADMIN PORTAL  (/college)
+─────────────────────────────────────────────────────
+ Login: /college/login (after admin approval)
+
+ College Dashboard:
+   • Registered student count, pending approvals
+   • Recent registrations
+
+ Student Management (/college/students):
+   • Manual add + bulk CSV import
+   • Approve/reject campus students
+   • Status toggle (active/suspended)
+   • Per-student course enrollment view
+
+ Exam Management (/college/exams):
+   • Create exams: title, subject, date, time, duration, marks
+   • Add questions: MCQ, Fill-in-blank, Descriptive
+   • Status flow: scheduled → live → closed → results_progress → results_published
+   • Auto-submit when timer expires
+   • Grade MCQ/FIB automatically; descriptive needs manual review
+   • Publish results when ready
+
+ Departments (/college/departments):
+   • Add/edit college departments
+   • Department head, code, active toggle
+
+ College Profile:
+   • Update logo, website, contact details
+
+ ID Cards:
+   • Generate student ID cards with college logo + QR code
+
+ Result Inquiries:
+   • View student result recheck requests
+   • Respond with admin note
+
+─────────────────────────────────────────────────────
+ E) CAMPUS STUDENT PORTAL  (/campus)
+─────────────────────────────────────────────────────
+ Login: /campus/login (after college admin approval)
+
+ Dashboard:
+   • Welcome banner with name, college, department
+   • Overall progress bar
+   • 4 stat cards: Enrolled, Completed, Live Exams, Upcoming Exams
+   • Live exam alert (red banner) when exam is active
+   • My Enrolled Courses with progress bars
+   • Suggested courses to enroll
+
+ Browse Courses (/campus/courses):
+   • All published courses with enroll button
+   • Per-course progress tracking
+
+ Course Detail (/campus/courses/{course}):
+   • Video player, task submissions
+   • Progress update
+
+ My Progress (/campus/progress):
+   • Per-course progress breakdown
+
+ Leaderboard (/campus/leaderboard):
+   • Campus student rankings
+
+ Exams (/campus/exams):
+   • List all exams from student's college
+   • Status: Upcoming / Live / Closed / Results Published
+   • Start exam (only during live window)
+   • Timer countdown, save answers AJAX
+   • Auto-submit when time expires
+   • View result after results_published
+
+ College ID Card (/campus/id-card):
+   • Digital ID card with college logo, QR code, student details
+   • Download PDF
+
+ Result Inquiries (/campus/inquiries):
+   • Submit recheck request with subject + reason
+   • View response from college admin
+
+ Feedback (/campus/feedback):
+   • Submit feedback about campus program
+
+ Profile (/campus/profile):
+   • Update name, phone, department, semester
+   • Change password
+
+ AI Assistant:
+   • Built-in Campus AI chatbot (floating widget)
+   • Ask about exams, courses, progress, profile
+
+ Account Deletion:
+   • 30-day soft-delete with restore option
+
+─────────────────────────────────────────────────────
+ F) STUDENT PORTAL  (/dashboard)
+─────────────────────────────────────────────────────
+ Login: /login (self-registered student)
+
+ Home / Courses:
+   • Marketing landing page + public course catalog
+   • Category, level, search filters
+   • Course detail with video player
+   • One-click enroll/unenroll
+
+ My Dashboard:
+   • Enrolled count, hours learned, completed, certificates
+   • Continue learning cards
+   • Progress bars per course
+
+ Tasks & Submissions:
+   • View course tasks
+   • Submit text + file (max 10MB)
+   • Grade status: pending → graded + feedback
+
+ Certificates:
+   • Unlock at 100% completion
+   • High-quality landscape PDF
+   • Download or receive by email
+   • Public demo certificates
+
+ Support & Chat:
+   • Raise support ticket
+   • Live chat with staff (poll-based)
+   • Notification center
+
+ AI Assistant:
+   • Built-in AI Chat (/ai/chat)
+   • Course-aware doubt solving
+
+ Notes & Bookmarks:
+   • Add notes per topic
+   • Bookmark topics for later
+
+ Progress Tracking:
+   • Per-course progress with video completion
+   • Leaderboard ranking
+
+ Account & Security:
+   • Profile update, change password
+   • Date-password vault (day-specific secondary passwords)
+   • Data export (GDPR-style full data download/email)
+   • 30-day account deletion with restore
 
 ================================================================================
-[ 5. STAFF PORTAL (Team Operations) ]
+[ 4. GOOGLE SHEETS INTEGRATION ]
 ================================================================================
-1. Attendance : Clock-in / clock-out + daily work logs, holiday calendar.
-2. Tasks       : Assigned tasks (view, update, submit), student submissions grading.
-3. Team Chat   : Send + poll based live team messaging.
-4. Student Chat: Accept, reply, close, transfer — real-time support.
-5. Tickets     : Reply, status update, transfer.
-6. Perks       : Game zone access + staff leaderboard, invites.
+
+Webhook URL  : https://script.google.com/macros/s/...
+Apps Script  : resources/apps-script/Code.gs (v6)
+
+35 Synced Sheets:
+
+USER SIDE (U - *):
+  U - Users            | U - Enrollments         | U - Task Submissions
+  U - Support Tickets  | U - Ticket Replies      | U - Chat Messages
+  U - Certificates     | U - Data Exports        | U - Notes
+  U - Bookmarks        | U - Student Feedbacks   | U - Course Feedbacks
+
+ADMIN SIDE (A - *):
+  A - Courses              | A - Tasks               | A - Announcements
+  A - Ads                  | A - Staff               | A - Staff Work Logs
+  A - Salary Payments      | A - Finance Accounts    | A - Finance Transactions
+  A - Activity Logs        | A - Mail Logs           | A - Site Settings
+  A - Scheduled Payments   | A - Team Collaborations | A - Technical Reports
+
+CAMPUS SIDE (C - *):
+  C - Campus Students   | C - Campus Enrollments | C - Campus Domains
+  C - Institute Admins  | C - College Departments| C - College Exams
+  C - Exam Results      | C - Exam Questions     | C - Exam Answers
+  C - Result Inquiries
+
+Trigger from Admin: /admin/website-data → "Sync to Google Sheets" button
+Trigger from Code : GoogleSheetHelper::syncFullDB()
 
 ================================================================================
-[ 6. FINANCE PANEL (FinanceAuth + FinanceController) ] [NEW in v5]
+[ 5. DATABASE TABLES (58 Total) ]
 ================================================================================
-1. Transactions  : Income/expense ledger, mark-paid, status control.
-2. Client Payments: Client payment entry + payments mark-paid.
-3. Planning       : Budgets, expenses, scheduled payments (run / pause /
-                    toggle / delete).
-4. Banking        : Bank details update, transaction email receipts.
+
+Core:
+  users, sessions, cache, cache_locks, jobs, job_batches, failed_jobs,
+  migrations, password_reset_tokens
+
+Courses & Learning:
+  courses, course_user, tasks, task_submissions, materials, subjects,
+  units, topics, semesters, questions, question_attempts, topic_scores,
+  notes, bookmarks, course_feedbacks
+
+Users & Auth:
+  password_otps, user_date_passwords, user_notifications, activity_logs,
+  data_exports
+
+Communication:
+  support_tickets, ticket_replies, chat_messages, staff_chat_messages,
+  announcements, mail_logs
+
+Admin & Staff:
+  staff_work_logs, salary_payments, staff_games, staff_holidays,
+  team_collaborations, site_settings, ads
+
+Finance:
+  finance_accounts, finance_transactions, scheduled_payments
+
+Technical:
+  technical_reports, technical_report_updates
+
+Campus Program:
+  campus_students, campus_enrollments, campus_domains, college_admins,
+  college_departments, college_exams, college_exam_questions,
+  college_exam_attempts, college_exam_answers, exam_result_inquiries,
+  student_feedbacks
 
 ================================================================================
-[ 7. TECHNICAL SUPPORT SYSTEM ] [NEW in v5]
+[ 6. SECURITY FEATURES ]
 ================================================================================
-1. Bug Reports   : Screenshot attach, page URL, browser, device type,
-                   priority (low/medium/high), status lifecycle.
-2. Resolution    : Engineer ko assign, admin notes, started/solved
-                   timestamps, update history log (technical_report_updates).
+
+• Multi-Guard Auth: web (student), campus (campus student), college (college admin)
+• Multi-Department Session: admin/staff/finance need separate dept verification
+• OTP Email Verification: registration, campus approval, password reset
+• Date-Password Vault: day-specific secondary passwords for admin/staff
+• Action PIN: sensitive admin actions require extra PIN
+• Maintenance Mode: instant platform freeze from settings
+• Impersonation with audit trail
+• CSRF protection on all forms
+• bcrypt password hashing (cost 12)
+• Role-based middleware: AdminMiddleware, StaffMiddleware, CollegeMiddleware, etc.
+• Account soft-delete: 30-day restore window before permanent deletion
+• Session-based department isolation
 
 ================================================================================
-[ 8. SECURITY MATRIX ]
---------------------------------------------------------------------------------
-• OTP verification : registration + campus student approval + password reset.
-• Action PIN      : admin sensitive actions se pehle extra PIN verify.
-• Role isolation  : har panel ka apna login (admin/staff/finance/college).
-• Impersonation   : audit trail activity logs me record.
-• Maintenance     : admin settings se instant platform freeze.
+[ 7. DEPLOYMENT & INFRASTRUCTURE ]
+================================================================================
+
+Platform     : Render.com (Docker runtime, free plan)
+Container    : PHP 8.2-FPM + Nginx (alpine)
+Database     : External PostgreSQL on Render (permanent, never resets)
+              Host: dpg-dbv6jn8u01pc73cvlsf0-a.oregon-postgres.render.com
+Mail         : Brevo API (Render blocks SMTP ports 25/465/587)
+Build        : Docker multi-stage (Node.js frontend → PHP app)
+Migrate      : Auto-runs on every container start (entrypoint.sh)
+Logs         : stderr stream (Render dashboard logs tab)
+Cache        : File-based (Render ephemeral disk)
+Session      : Database-backed (survives restarts)
+
+Setup routes (no auth required):
+  /sys-status        → Live DB debugger + migration history
+  /run-campus-setup  → One-click campus tables + admin@gmail.com fix
+  /run-exam-setup    → Exam system tables
+  /run-fix-admin-user → Reset admin password
 
 ================================================================================
-[ 9. DATABASE (Main Tables) ]
---------------------------------------------------------------------------------
-users, courses, enrollments, tasks & submissions, certificates,
-announcements, ads, campus_domains, college_admins, campus_students,
-campus_enrollments, college_exams, college_exam_questions,
-college_exam_attempts, college_exam_answers, user_notifications,
-technical_reports, technical_report_updates, sessions, transactions,
-budgets, scheduled_payments, bank_details, activity_logs, mail_logs.
+[ 8. KEY ROUTES QUICK MAP ]
+================================================================================
+
+PUBLIC:
+  GET /                  → Marketing home
+  GET /courses           → Public course catalog
+  GET /login             → Student login (also works for admin → panel-select)
+  GET /register          → Student registration
+  GET /admin/login       → Admin/Staff/Finance login
+  GET /college/login     → College admin login
+  GET /campus/login      → Campus student login
+  GET /forgot-password   → OTP password reset
+
+ADMIN (/admin/*):
+  /                      → Dashboard
+  /dashboard             → Dashboard (alias)
+  /users                 → User management
+  /courses               → Course management
+  /enrollments           → Enrollment manager
+  /certificates          → Certificate hub
+  /announcements         → Announcements
+  /ads                   → Ad manager
+  /staff                 → Staff management
+  /finance-team          → Finance team management
+  /analytics             → Analytics
+  /activity-logs         → Activity logs
+  /master-export         → Full data export
+  /website-data          → Live data browser + sheet sync
+  /campus                → Campus student management
+  /colleges              → College management
+  /tech-reports          → Bug reports
+  /tech-dashboard        → Advanced technical dashboard
+  /live-code             → Live source code explorer
+  /tech-team             → Developer team page
+  /settings              → System settings
+
+STAFF (/staff-portal/*):
+  /                      → Work log dashboard
+  /chat                  → Live support chat
+  /tickets               → Support tickets
+  /gamezone              → Staff game zone
+  /calendar              → Holiday calendar
+  /id-card               → Digital ID card
+  /tech-reports          → Tech reports
+  /tech-dashboard        → Technical dashboard
+  /live-code             → Live code explorer
+
+FINANCE (/finance/*):
+  /dashboard             → Finance dashboard
+  /transactions          → Transaction ledger
+  /salary                → Salary payments
+  /accounts              → Finance accounts
+  /scheduled             → Scheduled payments
+  /history               → Payment history
+  /report                → Finance report
+
+COLLEGE (/college/*):
+  /dashboard             → College dashboard
+  /students              → Student management
+  /exams                 → Exam management
+  /departments           → Department management
+
+CAMPUS (/campus/*):
+  /dashboard             → Student dashboard
+  /courses               → Browse courses
+  /exams                 → Exam center
+  /progress              → Progress tracker
+  /leaderboard           → Leaderboard
+  /id-card               → Digital ID card
+  /inquiries             → Result inquiries
+  /feedback              → Feedback form
+  /profile               → Profile settings
+
+STUDENT (/):
+  /dashboard             → Student dashboard
+  /courses               → Course catalog
+  /courses/{course}      → Course detail + video
+  /ai/chat               → AI assistant
+  /support               → Support & live chat
+  /profile               → Profile
+  /data-export           → Download my data
 
 ================================================================================
-[ 10. KEY ROUTES QUICK MAP ]
---------------------------------------------------------------------------------
-• Student : /courses, /my-courses, /certificate, /ai/chat, /gamezone/play,
-            /exams/take, /help, /profile
-• Admin   : /admin/users, /analytics, /export/master, /announcements,
-            /ads, /mail-compose, /activity-logs, /admin/settings,
-            /sys-status
-• Staff   : /staff, /clock-in, /team-chat, /tickets, /gamezone
-• Finance : /finance, /budgets, /scheduled-payments/run, /transactions
-• College : /college/students, /exams, /domains
-• Tech    : /tech-reports
+[ 9. NOTIFICATION SYSTEM ]
+================================================================================
+
+• user_notifications table — per-user bell notifications
+• Types: info, success, warning, error
+• Triggers: login activity (once/day), course enrollment, certificate,
+  account block/unblock, password change, salary paid, tech report status
+• Read/unread tracking with read_at timestamp
+• Auto-send broadcast from admin
+• Bell icon in nav with unread count badge
 
 ================================================================================
-Documentation (colorful, screenshots ke saath): public/docs/index.html
-Open: http://localhost/a/lj/learning_system/public/docs/
+[ 10. MAIL SYSTEM ]
+================================================================================
+
+All mails via MailLogger helper — logged to mail_logs with:
+  • mail_type, recipient_email, recipient_name, user_id
+  • success (bool), error_message, sent_at
+
+Mail classes:
+  WelcomeMail, AccountBlockedMail, AccountUnblockedMail, AccountDeletedMail,
+  OtpMail, PasswordChangedMail, CourseCertificateMail, AdminDirectMail,
+  SalaryPaidMail, StaffAccountNoticeMail, TechReportStatusMail,
+  TicketOpenedMail, TicketReplyMail, TicketStatusUpdatedMail,
+  FallbackLogMail, FinanceSheetMail, MasterDataSheetMail, UserDataReportMail
+
+================================================================================
+[ 11. LATEST CHANGES (December 2026) ]
+================================================================================
+
+✅ Admin login from /login → auto panel-select redirect (no error)
+✅ panel-select: 5 panels (added College/Campus panel card)
+✅ admin@gmail.com → role=admin (migration + entrypoint.sh seeding)
+✅ Live Code Explorer: syntax highlighting, 10+ categories, 300+ files
+✅ Campus Exam → better college_admin_id resolution (3-level fallback)
+✅ Google Apps Script v6 — 35 sheets, blank cell fix, formula injection
+   protection, auto-resize columns, dark green headers
+✅ entrypoint.sh → admin seed on every container start
+✅ /reset-admin-now route for password emergency reset
+✅ /run-fix-admin-user route for DB fix
+✅ render.yaml APP_URL corrected to learning-curve-lj.onrender.com
+✅ All 60+ changed files pushed to GitHub
+
+================================================================================
+Generated: December 11, 2026
+Project   : Learning Curve LMS
+Team      : Pratik Savaliya, Hani Boghara, Arpit Kalathiya
+University: LJ University, 5th Semester
 ================================================================================
