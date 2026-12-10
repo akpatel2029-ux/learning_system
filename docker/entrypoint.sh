@@ -100,6 +100,36 @@ fi
 
 # Cache — wrapped safely, failure should NOT kill container
 set +e
+
+# ── Force admin@gmail.com as role=admin with password 'admin' ────────────────
+echo "[entrypoint] Ensuring admin@gmail.com (role=admin, pw=admin)..."
+php -r "
+require '/var/www/html/vendor/autoload.php';
+\$app = require_once '/var/www/html/bootstrap/app.php';
+\$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+try {
+    \$email = 'admin@gmail.com';
+    \$hash  = \Illuminate\Support\Facades\Hash::make('admin');
+    \$u     = \Illuminate\Support\Facades\DB::table('users')->where('email', \$email)->first();
+    if (\$u) {
+        \Illuminate\Support\Facades\DB::table('users')->where('email', \$email)->update([
+            'name' => 'Admin', 'role' => 'admin', 'password' => \$hash,
+            'is_blocked' => false, 'deleted_at' => null, 'updated_at' => now()
+        ]);
+        echo '[entrypoint] admin@gmail.com updated to role=admin' . PHP_EOL;
+    } else {
+        \Illuminate\Support\Facades\DB::table('users')->insert([
+            'name' => 'Admin', 'email' => \$email, 'password' => \$hash,
+            'role' => 'admin', 'is_blocked' => false,
+            'created_at' => now(), 'updated_at' => now()
+        ]);
+        echo '[entrypoint] admin@gmail.com created with role=admin' . PHP_EOL;
+    }
+} catch (\Throwable \$e) {
+    echo '[entrypoint] admin seed error: ' . \$e->getMessage() . PHP_EOL;
+}
+" 2>&1 || true
+
 echo "[entrypoint] Running config:cache..."
 php artisan config:cache 2>&1
 CONFIG_EXIT=$?

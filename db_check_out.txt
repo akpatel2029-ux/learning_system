@@ -1,0 +1,12 @@
+START 17:53:12
+sslmode=require FAIL: SQLSTATE[08006] [7] FATAL:  No SNI information found
+sslmode=disable FAIL: SQLSTATE[08006] [7] server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+sslmode=allow FAIL: SQLSTATE[08006] [7] server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+sslmode=prefer FAIL: SQLSTATE[08006] [7] server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+ALL SSL MODES FAILED
