@@ -525,6 +525,159 @@ class GoogleSheetHelper
             $results['C-InstituteAdmins'] = $colleges->count();
         } catch (\Throwable $e) { $results['C-InstituteAdmins'] = 'skipped'; }
 
+        // C - College Departments
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('college_departments')) {
+                $depts = DB::table('college_departments')
+                    ->leftJoin('college_admins', 'college_departments.college_admin_id', '=', 'college_admins.id')
+                    ->select('college_departments.*', 'college_admins.college_name')
+                    ->orderBy('college_departments.id')->get();
+                self::bulkLoad('C - College Departments', $depts->map(fn($d) => [
+                    'id'           => $d->id,
+                    'college'      => $d->college_name ?? '-',
+                    'name'         => $d->name,
+                    'code'         => $d->code ?? '-',
+                    'head_name'    => $d->head_name ?? '-',
+                    'is_active'    => $d->is_active ? 'Yes' : 'No',
+                    'created_at'   => $d->created_at,
+                ])->toArray());
+                $results['C-CollegeDepartments'] = $depts->count();
+            }
+        } catch (\Throwable $e) { $results['C-CollegeDepartments'] = 'skipped'; }
+
+        // C - College Exams
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('college_exams')) {
+                $exams = DB::table('college_exams')
+                    ->leftJoin('college_admins', 'college_exams.college_admin_id', '=', 'college_admins.id')
+                    ->select('college_exams.*', 'college_admins.college_name')
+                    ->orderBy('college_exams.id')->get();
+                self::bulkLoad('C - College Exams', $exams->map(fn($ex) => [
+                    'id'          => $ex->id,
+                    'college'     => $ex->college_name ?? '-',
+                    'title'       => $ex->title,
+                    'subject'     => $ex->subject ?? '-',
+                    'exam_date'   => $ex->exam_date,
+                    'start_time'  => $ex->start_time,
+                    'duration'    => $ex->duration_minutes . ' min',
+                    'total_marks' => $ex->total_marks,
+                    'status'      => $ex->status,
+                    'published_at'=> $ex->results_published_at ?? '-',
+                ])->toArray());
+                $results['C-CollegeExams'] = $exams->count();
+            }
+        } catch (\Throwable $e) { $results['C-CollegeExams'] = 'skipped'; }
+
+        // C - Exam Results
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('college_exam_attempts')) {
+                $attempts = DB::table('college_exam_attempts')
+                    ->leftJoin('college_exams', 'college_exam_attempts.exam_id', '=', 'college_exams.id')
+                    ->leftJoin('campus_students', 'college_exam_attempts.campus_student_id', '=', 'campus_students.id')
+                    ->select('college_exam_attempts.*', 'college_exams.title as exam_title', 'campus_students.name as student_name', 'campus_students.college_email')
+                    ->orderBy('college_exam_attempts.id')->get();
+                self::bulkLoad('C - Exam Results', $attempts->map(fn($a) => [
+                    'id'           => $a->id,
+                    'exam'         => $a->exam_title ?? '-',
+                    'student'      => $a->student_name ?? '-',
+                    'email'        => $a->college_email ?? '-',
+                    'score'        => $a->total_score ?? 0,
+                    'status'       => $a->status,
+                    'submitted_at' => $a->submitted_at ?? '-',
+                ])->toArray());
+                $results['C-ExamResults'] = $attempts->count();
+            }
+        } catch (\Throwable $e) { $results['C-ExamResults'] = 'skipped'; }
+
+        // C - Result Inquiries
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('exam_result_inquiries')) {
+                $inqs = DB::table('exam_result_inquiries')
+                    ->leftJoin('college_exams', 'exam_result_inquiries.exam_id', '=', 'college_exams.id')
+                    ->leftJoin('campus_students', 'exam_result_inquiries.campus_student_id', '=', 'campus_students.id')
+                    ->select('exam_result_inquiries.*', 'college_exams.title as exam_title', 'campus_students.name as student_name')
+                    ->orderBy('exam_result_inquiries.id')->get();
+                self::bulkLoad('C - Result Inquiries', $inqs->map(fn($i) => [
+                    'id'         => $i->id,
+                    'exam'       => $i->exam_title ?? '-',
+                    'student'    => $i->student_name ?? '-',
+                    'subject'    => $i->subject,
+                    'status'     => $i->status,
+                    'response'   => mb_substr($i->admin_response ?? '', 0, 150),
+                    'created_at' => $i->created_at,
+                ])->toArray());
+                $results['C-ResultInquiries'] = $inqs->count();
+            }
+        } catch (\Throwable $e) { $results['C-ResultInquiries'] = 'skipped'; }
+
+        // U - Student Feedbacks
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('student_feedbacks')) {
+                $sfb = DB::table('student_feedbacks')->orderBy('id')->get();
+                self::bulkLoad('U - Student Feedbacks', $sfb->map(fn($f) => [
+                    'id'           => $f->id,
+                    'student_type' => $f->student_type,
+                    'category'     => $f->category,
+                    'rating'       => $f->rating,
+                    'subject'      => $f->subject ?? '-',
+                    'message'      => mb_substr($f->message ?? '', 0, 150),
+                    'status'       => $f->status,
+                    'created_at'   => $f->created_at,
+                ])->toArray());
+                $results['U-StudentFeedbacks'] = $sfb->count();
+            }
+        } catch (\Throwable $e) { $results['U-StudentFeedbacks'] = 'skipped'; }
+
+        // A - Scheduled Payments
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('scheduled_payments')) {
+                $sp = DB::table('scheduled_payments')->orderBy('id')->get();
+                self::bulkLoad('A - Scheduled Payments', $sp->map(fn($p) => [
+                    'id'           => $p->id,
+                    'name'         => $p->name,
+                    'recipient'    => $p->recipient,
+                    'amount'       => $p->amount,
+                    'day'          => $p->day_of_month,
+                    'time_ist'     => $p->payment_time,
+                    'is_active'    => $p->is_active ? 'Yes' : 'No',
+                    'last_run_at'  => $p->last_run_at ?? '-',
+                ])->toArray());
+                $results['A-ScheduledPayments'] = $sp->count();
+            }
+        } catch (\Throwable $e) { $results['A-ScheduledPayments'] = 'skipped'; }
+
+        // A - Team Collaborations
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('team_collaborations')) {
+                $tc = DB::table('team_collaborations')->orderBy('id')->get();
+                self::bulkLoad('A - Team Collaborations', $tc->map(fn($t) => [
+                    'id'         => $t->id,
+                    'title'      => $t->title,
+                    'department' => $t->department,
+                    'priority'   => $t->priority,
+                    'status'     => $t->status,
+                    'due_date'   => $t->due_date ?? '-',
+                    'created_at' => $t->created_at,
+                ])->toArray());
+                $results['A-TeamCollaborations'] = $tc->count();
+            }
+        } catch (\Throwable $e) { $results['A-TeamCollaborations'] = 'skipped'; }
+
+        // A - Technical Reports
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('technical_reports')) {
+                $tr = DB::table('technical_reports')->orderBy('id')->get();
+                self::bulkLoad('A - Technical Reports', $tr->map(fn($r) => [
+                    'id'         => $r->id,
+                    'title'      => $r->title,
+                    'status'     => $r->status,
+                    'priority'   => $r->priority,
+                    'created_at' => $r->created_at,
+                ])->toArray());
+                $results['A-TechnicalReports'] = $tr->count();
+            }
+        } catch (\Throwable $e) { $results['A-TechnicalReports'] = 'skipped'; }
+
         return $results;
     }
 }

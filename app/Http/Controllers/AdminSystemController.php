@@ -327,4 +327,16 @@ class AdminSystemController extends Controller
 
         return view('admin.tech-dashboard.live-code', compact('files', 'selectedPath', 'fileContent', 'fileMeta'));
     }
+
+    // ── Trigger Full Google Sheets Sync (A to Z) ─────────────────────────
+    public function syncSheetsNow()
+    {
+        try {
+            $results = \App\Helpers\GoogleSheetHelper::syncFullDB();
+            $summary = collect($results)->map(fn($cnt, $k) => "{$k}: {$cnt}")->implode(', ');
+            return back()->with('success', "✅ All databases synced to Google Sheets! ({$summary})");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Google Sheets sync failed: ' . $e->getMessage());
+        }
+    }
 }

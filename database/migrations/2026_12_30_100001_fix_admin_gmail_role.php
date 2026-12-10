@@ -19,23 +19,23 @@ return new class extends Migration
             DB::table('users')->where('email', $email)->update([
                 'name'        => 'Admin',
                 'role'        => 'admin',
-                'password'    => Hash::make('admin123'),
+                'password'    => Hash::make('admin'),
                 'is_blocked'  => false,
-                'position'    => 'Main Administrator',
+                'position'    => 'System Administrator',
                 'department'  => 'Administration',
-                'employee_id' => 'LC-ADM-002',
+                'employee_id' => 'LC-ADM-000',
                 'updated_at'  => now(),
             ]);
         } else {
             DB::table('users')->insert([
                 'name'        => 'Admin',
                 'email'       => $email,
-                'password'    => Hash::make('admin123'),
+                'password'    => Hash::make('admin'),
                 'role'        => 'admin',
                 'is_blocked'  => false,
-                'position'    => 'Main Administrator',
+                'position'    => 'System Administrator',
                 'department'  => 'Administration',
-                'employee_id' => 'LC-ADM-002',
+                'employee_id' => 'LC-ADM-000',
                 'created_at'  => now(),
                 'updated_at'  => now(),
             ]);

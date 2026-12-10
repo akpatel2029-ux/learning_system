@@ -958,6 +958,7 @@ Route::middleware(['auth', 'admin', 'nocache'])->prefix('admin')->name('admin.')
 
         // Main Admin: Website Data, Our Technical Team & Advanced Technical Dashboard
         Route::get('/website-data',   [\App\Http\Controllers\AdminSystemController::class, 'websiteData'])->name('website-data');
+        Route::post('/website-data/sync-sheets', [\App\Http\Controllers\AdminSystemController::class, 'syncSheetsNow'])->name('sheets.sync');
         Route::get('/tech-team',      [\App\Http\Controllers\AdminSystemController::class, 'technicalTeam'])->name('tech-team');
         Route::get('/tech-dashboard', [\App\Http\Controllers\AdminSystemController::class, 'techDashboard'])->name('tech-dashboard');
         Route::get('/live-code',      [\App\Http\Controllers\AdminSystemController::class, 'liveCode'])->name('live-code');

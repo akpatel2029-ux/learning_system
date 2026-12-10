@@ -7,6 +7,22 @@
 @section('content')
 <div class="space-y-6">
 
+    {{-- Google Sheets & Apps Script Full Sync Bar --}}
+    <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-table text-emerald-600"></i> Google Sheets &amp; Apps Script A–Z Database Sync
+            </h3>
+            <p class="text-xs text-slate-500">Syncs Users, College Students, Colleges, Departments, Exams, Results, Inquiries, Feedback, Finance, Payments &amp; Logs.</p>
+        </div>
+        <form method="POST" action="{{ route('admin.sheets.sync') }}">
+            @csrf
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                <i class="fa-solid fa-rotate mr-1.5"></i> Sync All Databases to Google Sheets
+            </button>
+        </form>
+    </div>
+
     {{-- Section Selector Grid --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         @php

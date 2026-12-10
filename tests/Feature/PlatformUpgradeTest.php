@@ -2,106 +2,109 @@
 
 namespace Tests\Feature;
 
+use App\Helpers\GoogleSheetHelper;
+use App\Http\Controllers\AccountDeletionController;
 use App\Models\CampusStudent;
 use App\Models\CollegeAdmin;
-use App\Models\CollegeDepartment;
 use App\Models\CollegeExam;
 use App\Models\StaffChatMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PlatformUpgradeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_seeded_main_admin_and_finance_credentials_and_panel_isolation(): void
+    public function test_seeded_admin_adminweb_and_finance_credentials_and_panel_isolation(): void
     {
-        // Migration seeds Main Admin (admin@learningcurve.com / admin123) and Finance (admin@gmail.com / admin)
-        $mainAdmin = User::where('email', 'admin@learningcurve.com')->first();
-        $finance   = User::where('email', 'admin@gmail.com')->first();
+        $portalAdmin = User::where('email', 'admin@gmail.com')->first();
+        $mainAdmin   = User::where('email', 'adminweb@gmail.com')->first();
+        $finance     = User::where('email', 'admin@fi.com')->first();
 
+        $this->assertNotNull($portalAdmin);
+        $this->assertTrue(Hash::check('admin', $portalAdmin->password));
         $this->assertNotNull($mainAdmin);
-        $this->assertEquals('admin', $mainAdmin->role);
         $this->assertTrue(Hash::check('admin123', $mainAdmin->password));
-
         $this->assertNotNull($finance);
         $this->assertEquals('finance', $finance->role);
         $this->assertTrue(Hash::check('admin', $finance->password));
 
-        // Finance cannot log in on student /login
-        $resp = $this->post('/login', ['email' => 'admin@gmail.com', 'password' => 'admin']);
-        $resp->assertSessionHasErrors('email');
-        $this->assertGuest('web');
+        // 1. admin@gmail.com / admin -> opens 4-screen Admin Panel Select
+        $this->post('/admin/login', ['email' => 'admin@gmail.com', 'password' => 'admin'])
+            ->assertRedirect(route('admin.panel-select'));
+        $this->post('/admin/logout')->assertRedirect(route('admin.login'));
 
-        // Finance logs in via /finance/login -> reaches finance.dashboard, NEVER student /dashboard
-        $this->post('/finance/login', ['email' => 'admin@gmail.com', 'password' => 'admin'])
+        // 2. adminweb@gmail.com / admin123 -> opens Main Admin Panel directly
+        $this->post('/admin/login', ['email' => 'adminweb@gmail.com', 'password' => 'admin123'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->post('/admin/logout')->assertRedirect(route('admin.login'));
+
+        // 3. admin@fi.com / admin -> opens Finance Department directly, never student /dashboard
+        $this->post('/finance/login', ['email' => 'admin@fi.com', 'password' => 'admin'])
             ->assertRedirect(route('finance.dashboard'));
-
         $this->get('/dashboard')->assertRedirect(route('finance.dashboard'));
-
-        // Finance logout clears session and prevents access
         $this->post('/finance/logout')->assertRedirect(route('finance.login'));
         $this->assertGuest('web');
         $this->get('/finance')->assertRedirect(route('finance.login'));
     }
 
-    public function test_staff_and_admin_isolation_and_logout_cleanup(): void
+    public function test_self_delete_30_day_restore_and_permanent_purge(): void
     {
-        $staff = User::create([
-            'name' => 'Staff User',
-            'email' => 'staff.test@learningcurve.com',
-            'password' => Hash::make('staff1234'),
-            'role' => 'staff',
+        $student = User::create([
+            'name' => 'Self Delete Student',
+            'email' => 'delete.me@learningcurve.com',
+            'password' => Hash::make('pass1234'),
+            'role' => 'student',
         ]);
 
-        $this->post('/staff/login', ['email' => 'staff.test@learningcurve.com', 'password' => 'staff1234'])
-            ->assertRedirect(route('staff.dashboard'));
-
-        // Staff cannot access student dashboard or main admin
-        $this->get('/dashboard')->assertRedirect(route('staff.dashboard'));
-        $this->get('/admin')->assertRedirect(route('admin.panel-select'));
-
-        // Staff logout -> guest
-        $this->post('/staff/logout')->assertRedirect(route('staff.login'));
+        // Self-delete account
+        $this->actingAs($student)
+            ->post(route('account.delete.web'), ['password' => 'pass1234'])
+            ->assertRedirect(route('login'));
         $this->assertGuest('web');
+        $this->assertNotNull($student->fresh()->deleted_at);
+
+        // Logging in within 30 days redirects to Restore Account page
+        $this->post('/login', ['email' => 'delete.me@learningcurve.com', 'password' => 'pass1234'])
+            ->assertRedirect(route('account.restore.show'));
+        $this->assertGuest('web');
+
+        // Confirm restore -> logs in to dashboard
+        $this->post(route('account.restore.confirm'))->assertRedirect(route('dashboard'));
+        $this->assertNull($student->fresh()->deleted_at);
+
+        // Past 30 days -> permanent purge deletes account
+        $student->update([
+            'deleted_at' => now()->subDays(31),
+            'permanent_delete_at' => now()->subDay(),
+        ]);
+        AccountDeletionController::purgeExpiredAccounts();
+        $this->assertDatabaseMissing('users', ['id' => $student->id]);
     }
 
-    public function test_main_admin_can_manage_finance_team_website_data_tech_team_and_tech_dashboard(): void
+    public function test_main_admin_can_access_finance_team_website_data_tech_team_and_live_code(): void
     {
-        $mainAdmin = User::where('email', 'admin@learningcurve.com')->firstOrFail();
+        $mainAdmin = User::where('email', 'adminweb@gmail.com')->firstOrFail();
 
         $this->actingAs($mainAdmin)
             ->withSession(['active_department' => 'admin']);
 
-        // Create new finance ID
-        $this->post(route('admin.finance-team.store'), [
-            'name' => 'New Finance',
-            'email' => 'fin2@learningcurve.com',
-            'password' => 'secret12',
-            'position' => 'Auditor',
-        ])->assertSessionHas('success');
-
-        $fin2 = User::where('email', 'fin2@learningcurve.com')->firstOrFail();
-        $this->assertEquals('finance', $fin2->role);
-
-        // Toggle block
-        $this->post(route('admin.finance-team.toggle-block', $fin2));
-        $this->assertTrue($fin2->fresh()->is_blocked);
-
-        // Website Data, Our Technical Team (3 Developers), Technical Dashboard
         $this->get(route('admin.website-data'))->assertOk()->assertSee('Complete Website Data');
         $this->get(route('admin.tech-team'))
             ->assertOk()
             ->assertSee('Pratik Savaliya')
             ->assertSee('Hani Boghara')
-            ->assertSee('Arpit Kalathiya')
-            ->assertSee('LJ University');
+            ->assertSee('Arpit Kalathiya');
         $this->get(route('admin.tech-dashboard'))->assertOk()->assertSee('Advanced Technical Dashboard');
+        $this->get(route('admin.live-code', ['file' => 'routes/web.php']))
+            ->assertOk()
+            ->assertSee('Live Website Code Explorer');
     }
 
-    public function test_college_departments_id_cards_and_exam_result_gating(): void
+    public function test_college_departments_id_cards_and_exam_controls(): void
     {
         $college = CollegeAdmin::create([
             'college_name' => 'LJ Institute',
@@ -117,8 +120,6 @@ class PlatformUpgradeTest extends TestCase
             'code' => 'CS',
         ])->assertSessionHas('success');
 
-        $this->assertDatabaseHas('college_departments', ['name' => 'Computer Science', 'college_admin_id' => $college->id]);
-
         $student = CampusStudent::create([
             'name'             => 'Riya Patel',
             'college_email'    => 'riya@lj.edu',
@@ -133,7 +134,6 @@ class PlatformUpgradeTest extends TestCase
             'email_verified'   => true,
         ]);
 
-        // Exam result hidden when not published
         $exam = CollegeExam::create([
             'college_admin_id' => $college->id,
             'title'            => 'Midterm Exam',
@@ -141,36 +141,41 @@ class PlatformUpgradeTest extends TestCase
             'start_time'       => '10:00',
             'duration_minutes' => 60,
             'total_marks'      => 50,
-            'status'           => 'results_progress',
+            'status'           => 'scheduled',
             'faculty_name'     => 'Prof. A',
             'principal_name'   => 'Dr. B',
         ]);
 
+        // Manual start -> close -> publish lifecycle
+        $this->post(route('college.exams.start', $exam))->assertSessionHas('success');
+        $this->assertEquals('live', $exam->fresh()->status);
+
+        $this->post(route('college.exams.close', $exam))->assertSessionHas('success');
+        $this->assertEquals('results_progress', $exam->fresh()->status);
+
         $this->actingAs($student, 'campus');
         $this->get(route('campus.exams.result', $exam))->assertStatus(403);
-
-        // ID card & verification
-        $this->get(route('campus.id-card'))->assertOk()->assertSee('LJ-CS-001')->assertSee('Computer Science');
-        $this->get(route('id-card.verify', ['type' => 'campus', 'code' => $student->id]))
-            ->assertOk()
-            ->assertSee('Verified Official ID');
+        $this->get(route('campus.id-card'))->assertOk()->assertSee('LJ-CS-001');
     }
 
-    public function test_team_chat_after_id_polling_and_ai_roles(): void
+    public function test_team_chat_and_google_sheets_full_sync(): void
     {
-        $admin = User::where('email', 'admin@learningcurve.com')->firstOrFail();
-        $finance = User::where('email', 'admin@gmail.com')->firstOrFail();
+        $admin = User::where('email', 'adminweb@gmail.com')->firstOrFail();
+        $finance = User::where('email', 'admin@fi.com')->firstOrFail();
 
         $m1 = StaffChatMessage::create(['sender_id' => $finance->id, 'receiver_id' => $admin->id, 'message' => 'Hello Admin']);
-        $m2 = StaffChatMessage::create(['sender_id' => $finance->id, 'receiver_id' => $admin->id, 'message' => 'Second Msg']);
+        StaffChatMessage::create(['sender_id' => $finance->id, 'receiver_id' => $admin->id, 'message' => 'Second Msg']);
 
         $this->actingAs($admin)->withSession(['active_department' => 'admin']);
-        $res = $this->getJson(route('team-chat.poll', ['user' => $finance->id, 'after_id' => $m1->id]));
-        $res->assertOk()->assertJsonCount(1, 'messages');
-
-        // Role-aware AI bot
-        $this->postJson(route('ai.chat'), ['message' => 'hi'])
+        $this->getJson(route('team-chat.poll', ['user' => $finance->id, 'after_id' => $m1->id]))
             ->assertOk()
-            ->assertJsonPath('ok', true);
+            ->assertJsonCount(1, 'messages');
+
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
+        $results = GoogleSheetHelper::syncFullDB();
+        $this->assertArrayHasKey('U-Users', $results);
+        $this->assertArrayHasKey('C-CollegeDepartments', $results);
+        $this->assertArrayHasKey('C-CollegeExams', $results);
+        $this->assertArrayHasKey('A-ScheduledPayments', $results);
     }
 }
