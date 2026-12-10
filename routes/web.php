@@ -909,7 +909,8 @@ Route::middleware(['auth', 'nocache'])->prefix('admin')->group(function () {
 
 // Admin Department (requires active 'admin' department session)
 Route::middleware(['auth', 'admin', 'nocache'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/',                                              [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/',          [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard', [AdminController::class, 'dashboard']); // explicit alias for /admin/dashboard
     Route::post('/change-password',                              [AdminController::class, 'changePassword'])->name('change-password');
     Route::get('/users',                                         [AdminController::class, 'users'])->name('users');
     Route::post('/users/bulk',                                   [AdminController::class, 'bulkUsers'])->name('users.bulk');
