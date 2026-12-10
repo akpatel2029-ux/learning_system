@@ -1,0 +1,15 @@
+﻿START 2026-12-10T14:41:16.3477292+05:30
+HTTP 200
+=== Learning Curve ΓÇö GitHub Push via API (changed files only) ===
+
+Authenticated as: akpatel2029-ux
+Rate remaining: 4940 / 5000
+Repo: akpatel2029-ux/learning_system (branch main)
+Latest commit: 785f696702eed55d700879000cad406130c12492
+Base tree: 73bf329d5dad6716895d1eb1844a6bd80f1c9ec6
+Remote files: 460
+Local files scanned: 468
+Changed/new files to push: 89
+
+  ... 25 / 89 blobs created
+  BLOB FAILED: cleanup.php -> {"message":"Repository rule violations found\n\nSecret detected in content\n\n","metadata":{"secret_scanning":{"bypass_placeholders":[{"placeholder_id":"3NHAkOmsdakrONcAYOIEsgq5gYw","token_type":"GITH
