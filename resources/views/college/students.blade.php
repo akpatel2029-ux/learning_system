@@ -172,11 +172,30 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Department</label>
+                    @if(isset($managedDepts) && $managedDepts->count() > 0)
+                    <select name="department" class="inp text-xs">
+                        <option value="">-- Select Department --</option>
+                        @foreach($managedDepts as $dept)
+                        <option value="{{ $dept->name }}">{{ $dept->name }} {{ $dept->code ? "({$dept->code})" : '' }}</option>
+                        @endforeach
+                    </select>
+                    @else
                     <input type="text" name="department" class="inp text-xs" placeholder="CS, ECE, MBA...">
+                    @endif
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Semester</label>
                     <input type="text" name="semester" class="inp text-xs" placeholder="3rd Sem">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Course</label>
+                    <input type="text" name="course" class="inp text-xs" placeholder="BCA, B.Tech, MBA...">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Academic Year</label>
+                    <input type="text" name="academic_year" class="inp text-xs" value="{{ now()->year }}-{{ now()->year + 1 }}">
                 </div>
             </div>
             <div>

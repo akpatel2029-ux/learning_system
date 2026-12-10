@@ -206,14 +206,14 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
 <header class="navbar">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {{-- Logo --}}
-        <a href="{{ route('home') }}" class="flex items-center gap-2.5 flex-shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/30 relative overflow-hidden lc-logo-anim">
-                <i class="fa-solid fa-graduation-cap text-white text-sm"></i>
+        <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-white border border-emerald-200 flex items-center justify-center shadow-md shadow-emerald-500/20 relative overflow-hidden p-1 lc-logo-anim">
+                <img src="/favicon.svg" alt="Learning Curve" class="w-full h-full object-contain">
                 <div class="lc-logo-ring"></div>
             </div>
-            <div class="hidden sm:block overflow-hidden">
-                <p class="font-black text-slate-900 text-sm leading-tight font-outfit lc-brand-name">Learning Curve</p>
-                <div class="lc-tagline-wrap text-[9px] font-bold uppercase tracking-widest overflow-hidden h-[13px]">
+            <div class="overflow-hidden">
+                <p class="font-black text-slate-900 text-xs sm:text-sm leading-tight font-outfit lc-brand-name">Learning Curve</p>
+                <div class="lc-tagline-wrap text-[8px] sm:text-[9px] font-bold uppercase tracking-widest overflow-hidden h-[13px]">
                     <span class="lc-tagline-slide">LMS Portal</span>
                 </div>
             </div>

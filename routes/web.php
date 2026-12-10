@@ -684,9 +684,27 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated
-Route::middleware('auth')->group(function () {
-    Route::get('/dashboard',                          [AuthController::class, 'dashboard'])->name('dashboard');
+Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/logout',                            [AuthController::class, 'logout'])->name('logout');
+
+    // Team Internal WhatsApp Chat (Admin, Staff & Finance)
+    Route::get('/team-chat',              [\App\Http\Controllers\StaffChatController::class, 'index'])->name('team-chat.index');
+    Route::post('/team-chat/{user}/send', [\App\Http\Controllers\StaffChatController::class, 'send'])->name('team-chat.send');
+    Route::get('/team-chat/{user}/poll',  [\App\Http\Controllers\StaffChatController::class, 'poll'])->name('team-chat.poll');
+
+    // Team Collaboration Hub (Admin, Staff & Finance)
+    Route::get('/team-collaboration',                [\App\Http\Controllers\CollaborationController::class, 'index'])->name('collaboration.index');
+    Route::post('/team-collaboration',               [\App\Http\Controllers\CollaborationController::class, 'store'])->name('collaboration.store');
+    Route::post('/team-collaboration/{item}/status', [\App\Http\Controllers\CollaborationController::class, 'updateStatus'])->name('collaboration.status');
+    Route::delete('/team-collaboration/{item}',      [\App\Http\Controllers\CollaborationController::class, 'destroy'])->name('collaboration.destroy');
+
+    // Role-Aware AI Assistant (Student, Admin, Staff, Finance)
+    Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
+});
+
+// Student-only routes (strictly isolated from Admin/Staff/Finance)
+Route::middleware(['auth', 'student', 'nocache'])->group(function () {
+    Route::get('/dashboard',                          [AuthController::class, 'dashboard'])->name('dashboard');
     Route::post('/courses/{course}/enroll',           [CourseController::class, 'enroll'])->name('courses.enroll');
     Route::post('/courses/{course}/unenroll',         [CourseController::class, 'unenroll'])->name('courses.unenroll');
     Route::get('/my-courses',                         [CourseController::class, 'myCourses'])->name('courses.mine');
@@ -727,9 +745,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/demo-certificates/{type}/view',     [\App\Http\Controllers\CertificateController::class, 'demoView'])->name('certificates.demo.view');
     Route::get('/demo-certificates/{type}/download', [\App\Http\Controllers\CertificateController::class, 'demoDownload'])->name('certificates.demo.download');
 
-    // AI Chatbot
-    Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
-
     // Technical Issue Reports (user side)
     Route::get('/tech-reports',                       [\App\Http\Controllers\TechnicalReportController::class, 'index'])->name('tech-reports.index');
     Route::post('/tech-reports',                      [\App\Http\Controllers\TechnicalReportController::class, 'store'])->name('tech-reports.store');
@@ -744,11 +759,8 @@ Route::middleware('auth')->group(function () {
 
     // Course Feedback (student side)
     Route::post('/courses/{course}/feedback', [\App\Http\Controllers\FeedbackController::class, 'store'])->name('courses.feedback');
-
-    // Team Internal WhatsApp Chat (Staff & Admin)
-    Route::get('/team-chat',              [\App\Http\Controllers\StaffChatController::class, 'index'])->name('team-chat.index');
-    Route::post('/team-chat/{user}/send', [\App\Http\Controllers\StaffChatController::class, 'send'])->name('team-chat.send');
-    Route::get('/team-chat/{user}/poll',  [\App\Http\Controllers\StaffChatController::class, 'poll'])->name('team-chat.poll');
+    Route::get('/feedback',                   [\App\Http\Controllers\FeedbackController::class, 'studentForm'])->name('student.feedback');
+    Route::post('/feedback',                  [\App\Http\Controllers\FeedbackController::class, 'studentSubmit'])->name('student.feedback.submit');
 
     // Live Chat (student)
     Route::get('/chat',                     [\App\Http\Controllers\ChatController::class, 'student'])->name('chat.student');
@@ -758,7 +770,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // ── Admin Panel Selection & Department Auth Gate ────────────────────────────
-Route::middleware('auth')->prefix('admin')->group(function () {
+Route::middleware(['auth', 'nocache'])->prefix('admin')->group(function () {
     Route::get('/select-panel',     [\App\Http\Controllers\StaffController::class, 'panelSelect'])->name('admin.panel-select');
     Route::post('/verify-department', [\App\Http\Controllers\AdminAuthController::class, 'verifyDepartment'])->name('admin.verify-department');
     Route::get('/switch-department', [\App\Http\Controllers\AdminAuthController::class, 'switchDepartment'])->name('admin.switch-department');
@@ -768,7 +780,7 @@ Route::middleware('auth')->prefix('admin')->group(function () {
 });
 
 // Admin Department (requires active 'admin' department session)
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin', 'nocache'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/',                                              [AdminController::class, 'dashboard'])->name('dashboard');
     Route::post('/change-password',                              [AdminController::class, 'changePassword'])->name('change-password');
     Route::get('/users',                                         [AdminController::class, 'users'])->name('users');
@@ -834,8 +846,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Analytics
     Route::get('/analytics', [\App\Http\Controllers\AdminAnalyticsController::class, 'index'])->name('analytics');
 
-    // Course Feedbacks (admin view)
+    // Course & Student Feedbacks (admin view)
     Route::get('/feedbacks', [\App\Http\Controllers\FeedbackController::class, 'adminIndex'])->name('feedbacks');
+    Route::post('/student-feedbacks/{feedback}/reply', [\App\Http\Controllers\FeedbackController::class, 'adminReplyStudentFeedback'])->name('student-feedbacks.reply');
 
     // Activity Log
     Route::get('/activity-logs',   [\App\Http\Controllers\AdminActivityController::class, 'index'])->name('activity-logs');
@@ -880,6 +893,18 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::put('/staff/{staff}',               [\App\Http\Controllers\StaffController::class, 'update'])->name('staff.update');
         Route::post('/staff/{staff}/toggle-block', [\App\Http\Controllers\StaffController::class, 'toggleBlock'])->name('staff.toggle-block');
         Route::delete('/staff/{staff}',            [\App\Http\Controllers\StaffController::class, 'destroy'])->name('staff.destroy');
+
+        // Finance Team Login & Credential Management (Main Admin only)
+        Route::get('/finance-team',                         [\App\Http\Controllers\AdminFinanceTeamController::class, 'index'])->name('finance-team.index');
+        Route::post('/finance-team',                        [\App\Http\Controllers\AdminFinanceTeamController::class, 'store'])->name('finance-team.store');
+        Route::put('/finance-team/{member}',                [\App\Http\Controllers\AdminFinanceTeamController::class, 'update'])->name('finance-team.update');
+        Route::post('/finance-team/{member}/toggle-block',  [\App\Http\Controllers\AdminFinanceTeamController::class, 'toggleBlock'])->name('finance-team.toggle-block');
+        Route::delete('/finance-team/{member}',             [\App\Http\Controllers\AdminFinanceTeamController::class, 'destroy'])->name('finance-team.destroy');
+
+        // Main Admin: Website Data, Our Technical Team & Advanced Technical Dashboard
+        Route::get('/website-data',   [\App\Http\Controllers\AdminSystemController::class, 'websiteData'])->name('website-data');
+        Route::get('/tech-team',      [\App\Http\Controllers\AdminSystemController::class, 'technicalTeam'])->name('tech-team');
+        Route::get('/tech-dashboard', [\App\Http\Controllers\AdminSystemController::class, 'techDashboard'])->name('tech-dashboard');
     });
 
     // Impersonation — Start (admin only, requires admin department session)
@@ -899,7 +924,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 });
 
 // ── Staff Portal (staff role only) ───────────────────────────────────────────
-Route::middleware(['auth','staff'])->prefix('staff-portal')->name('staff.')->group(function () {
+Route::middleware(['auth', 'staff', 'nocache'])->prefix('staff-portal')->name('staff.')->group(function () {
     Route::get('/',                     [\App\Http\Controllers\StaffWorkLogController::class, 'dashboard'])->name('dashboard');
     Route::post('/attendance/mark-present', [\App\Http\Controllers\StaffWorkLogController::class, 'markPresent'])->name('attendance.mark-present');
     Route::post('/clock-in',            [\App\Http\Controllers\StaffWorkLogController::class, 'clockIn'])->name('clock-in');
@@ -938,16 +963,21 @@ Route::middleware(['auth','staff'])->prefix('staff-portal')->name('staff.')->gro
     // Staff Calendar
     Route::get('/calendar', [\App\Http\Controllers\StaffHolidayController::class, 'calendar'])->name('calendar');
 
+    // Staff Digital ID Card
+    Route::get('/id-card',     [\App\Http\Controllers\IdCardController::class, 'staffIdCard'])->name('id-card');
+    Route::get('/id-card/pdf', [\App\Http\Controllers\IdCardController::class, 'staffIdCardPdf'])->name('id-card.pdf');
+
     // Technical Support Team Panel (staff access)
     Route::get('/tech-reports',           [\App\Http\Controllers\AdminTechnicalController::class, 'index'])->name('tech.index');
     Route::get('/tech-reports/{report}',  [\App\Http\Controllers\AdminTechnicalController::class, 'show'])->name('tech.show');
     Route::post('/tech-reports/{report}/status', [\App\Http\Controllers\AdminTechnicalController::class, 'updateStatus'])->name('tech.status');
     Route::post('/tech-reports/{report}/assign', [\App\Http\Controllers\AdminTechnicalController::class, 'assign'])->name('tech.assign');
     Route::post('/tech-reports/{report}/note',   [\App\Http\Controllers\AdminTechnicalController::class, 'note'])->name('tech.note');
+    Route::get('/tech-dashboard',                [\App\Http\Controllers\AdminSystemController::class, 'techDashboard'])->name('tech-dashboard');
 });
 
 // ── Finance Department ────────────────────────────────────────────────────────
-Route::middleware(['auth', 'finance'])->prefix('finance')->name('finance.')->group(function () {
+Route::middleware(['auth', 'finance', 'nocache'])->prefix('finance')->name('finance.')->group(function () {
     Route::get('/',                                     [\App\Http\Controllers\FinanceController::class, 'dashboard'])->name('dashboard');
     Route::get('/staff/{staff}',                        [\App\Http\Controllers\FinanceController::class, 'staffDetail'])->name('staff');
     Route::post('/staff/{staff}/pay',                   [\App\Http\Controllers\FinanceController::class, 'pay'])->name('pay');
@@ -967,6 +997,10 @@ Route::middleware(['auth', 'finance'])->prefix('finance')->name('finance.')->gro
     Route::post('/scheduled-payments/run',               [\App\Http\Controllers\FinanceController::class, 'runScheduledPayments'])->name('scheduled-payments.run');
     Route::post('/scheduled-payments/{payment}/toggle',  [\App\Http\Controllers\FinanceController::class, 'toggleScheduledPayment'])->name('scheduled-payments.toggle');
     Route::delete('/scheduled-payments/{payment}',        [\App\Http\Controllers\FinanceController::class, 'deleteScheduledPayment'])->name('scheduled-payments.delete');
+
+    // Finance Digital ID Card
+    Route::get('/id-card',     [\App\Http\Controllers\IdCardController::class, 'financeIdCard'])->name('id-card');
+    Route::get('/id-card/pdf', [\App\Http\Controllers\IdCardController::class, 'financeIdCardPdf'])->name('id-card.pdf');
     Route::post('/transactions/{transaction}/email-receipt', [\App\Http\Controllers\FinanceController::class, 'emailReceipt'])->name('transactions.email-receipt');
     Route::get('/report',                               [\App\Http\Controllers\FinanceController::class, 'report'])->name('report');
     Route::get('/budgets',                              [\App\Http\Controllers\FinanceController::class, 'budgets'])->name('budgets');
@@ -1144,7 +1178,7 @@ Route::prefix('campus')->name('campus.')->group(function () {
 });
 
 // Campus Authenticated routes
-Route::prefix('campus')->name('campus.')->middleware('campus')->group(function () {
+Route::prefix('campus')->name('campus.')->middleware(['campus', 'nocache'])->group(function () {
     Route::get('/dashboard',                        [\App\Http\Controllers\CampusController::class, 'dashboard'])->name('dashboard');
     Route::get('/courses',                          [\App\Http\Controllers\CampusController::class, 'courses'])->name('courses');
     Route::post('/courses/{course}/enroll',         [\App\Http\Controllers\CampusController::class, 'enroll'])->name('enroll');
@@ -1157,12 +1191,22 @@ Route::prefix('campus')->name('campus.')->middleware('campus')->group(function (
     Route::get('/profile',                          [\App\Http\Controllers\CampusController::class, 'profile'])->name('profile');
     Route::post('/profile',                         [\App\Http\Controllers\CampusController::class, 'updateProfile'])->name('profile.update');
 
+    // Campus Digital ID Card
+    Route::get('/id-card',                          [\App\Http\Controllers\IdCardController::class, 'campusIdCard'])->name('id-card');
+    Route::get('/id-card/pdf',                      [\App\Http\Controllers\IdCardController::class, 'campusIdCardPdf'])->name('id-card.pdf');
+
     // Campus Exam (student side)
     Route::get('/exams',                                        [\App\Http\Controllers\CampusExamController::class, 'index'])->name('exams');
     Route::get('/exams/{exam}/take',                            [\App\Http\Controllers\CampusExamController::class, 'take'])->name('exams.take');
     Route::post('/exams/{exam}/answer',                         [\App\Http\Controllers\CampusExamController::class, 'saveAnswer'])->name('exams.answer');
     Route::post('/exams/{exam}/submit',                         [\App\Http\Controllers\CampusExamController::class, 'submit'])->name('exams.submit');
     Route::get('/exams/{exam}/result',                          [\App\Http\Controllers\CampusExamController::class, 'result'])->name('exams.result');
+
+    // Campus Result Inquiries & Feedback
+    Route::get('/inquiries',                                    [\App\Http\Controllers\ResultInquiryController::class, 'campusIndex'])->name('inquiries');
+    Route::post('/inquiries',                                   [\App\Http\Controllers\ResultInquiryController::class, 'campusStore'])->name('inquiries.store');
+    Route::get('/feedback',                                     [\App\Http\Controllers\FeedbackController::class, 'campusForm'])->name('feedback');
+    Route::post('/feedback',                                    [\App\Http\Controllers\FeedbackController::class, 'campusSubmit'])->name('feedback.submit');
 
     // Campus AI Chat
     Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
@@ -1197,7 +1241,7 @@ Route::prefix('college')->name('college.')->group(function () {
 });
 
 // College Authenticated (requires college guard + active status)
-Route::prefix('college')->name('college.')->middleware('college')->group(function () {
+Route::prefix('college')->name('college.')->middleware(['college', 'nocache'])->group(function () {
     Route::get('/dashboard',                                    [\App\Http\Controllers\CollegeAdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/students',                                     [\App\Http\Controllers\CollegeAdminController::class, 'students'])->name('students');
     Route::post('/students',                                    [\App\Http\Controllers\CollegeAdminController::class, 'addStudent'])->name('students.add');
@@ -1223,9 +1267,19 @@ Route::prefix('college')->name('college.')->middleware('college')->group(functio
     Route::post('/exams/{exam}/publish-results',                [\App\Http\Controllers\CollegeExamController::class, 'publishResults'])->name('exams.publish');
     Route::delete('/exams/{exam}',                              [\App\Http\Controllers\CollegeExamController::class, 'destroy'])->name('exams.delete');
 
-    // College AI Chat
-    Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
+    // College Departments
+    Route::get('/departments',                                  [\App\Http\Controllers\CollegeAdminController::class, 'departments'])->name('departments');
+    Route::post('/departments',                                 [\App\Http\Controllers\CollegeAdminController::class, 'storeDepartment'])->name('departments.store');
+    Route::put('/departments/{department}',                     [\App\Http\Controllers\CollegeAdminController::class, 'updateDepartment'])->name('departments.update');
+    Route::delete('/departments/{department}',                  [\App\Http\Controllers\CollegeAdminController::class, 'deleteDepartment'])->name('departments.delete');
+
+    // College Result Inquiries
+    Route::get('/inquiries',                                    [\App\Http\Controllers\ResultInquiryController::class, 'collegeIndex'])->name('inquiries');
+    Route::post('/inquiries/{inquiry}/respond',                 [\App\Http\Controllers\ResultInquiryController::class, 'collegeRespond'])->name('inquiries.respond');
 });
+
+// Public QR ID Card Verification
+Route::get('/verify-id/{type}/{code}', [\App\Http\Controllers\IdCardController::class, 'verify'])->name('id-card.verify');
 
     // Admin manages college accounts
     Route::middleware(['auth', 'admin'])->prefix('admin/colleges')->name('admin.colleges.')->group(function () {

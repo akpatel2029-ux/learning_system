@@ -222,17 +222,6 @@
             <a href="{{ route('admin.mail-compose') }}" class="nav-item {{ request()->routeIs('admin.mail-compose') || request()->routeIs('admin.mail-send') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-paper-plane"></i> Send Mail
             </a>
-            <a href="{{ route('admin.notifications') }}" class="nav-item {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}">
-                <i class="nav-icon fa-solid fa-bell text-indigo-500"></i> Push Notifications
-                @php
-                    $pendingNotifCount = \Illuminate\Support\Facades\Cache::remember('admin_unread_notif_count', 60, function() {
-                        try { return \App\Models\UserNotification::where('is_read', false)->count(); } catch(\Throwable $e) { return 0; }
-                    });
-                @endphp
-                @if($pendingNotifCount > 0)
-                <span class="ml-auto text-[8px] font-black bg-indigo-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $pendingNotifCount }}</span>
-                @endif
-            </a>
 
             <div class="my-3 border-t border-slate-100"></div>
             <p class="section-label px-2 mb-2">Insights</p>
@@ -265,7 +254,23 @@
             <a href="{{ route('admin.attendance.index') }}" class="nav-item {{ request()->routeIs('admin.attendance*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-calendar-check text-teal-600"></i> Attendance Sheet
             </a>
+            <a href="{{ route('admin.finance-team.index') }}" class="nav-item {{ request()->routeIs('admin.finance-team*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-coins text-amber-600"></i> Finance Team
+            </a>
+            <a href="{{ route('admin.website-data') }}" class="nav-item {{ request()->routeIs('admin.website-data*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-database text-emerald-600"></i> Website Data (A-Z)
+            </a>
+            <a href="{{ route('admin.tech-team') }}" class="nav-item {{ request()->routeIs('admin.tech-team*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-laptop-code text-indigo-600"></i> Our Technical Team
+            </a>
+            <a href="{{ route('admin.tech-dashboard') }}" class="nav-item {{ request()->routeIs('admin.tech-dashboard*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-microchip text-rose-600"></i> Technical Dashboard
+            </a>
             @endif
+
+            <a href="{{ route('collaboration.index') }}" class="nav-item {{ request()->routeIs('collaboration.*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-people-group text-teal-600"></i> Team Collaboration
+            </a>
 
             <a href="{{ route('admin.analytics') }}" class="nav-item {{ request()->routeIs('admin.analytics') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-chart-line"></i> Analytics
@@ -399,11 +404,12 @@
 
         <!-- Topbar -->
         <header class="topbar sticky top-0 z-30 px-5 py-3.5 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-3">
-                <button class="lg:hidden w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center justify-center transition border border-emerald-200/60" onclick="toggleSidebar()">
+            <div class="flex items-center gap-3 min-w-0">
+                <button class="lg:hidden w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center justify-center transition border border-emerald-200/60 flex-shrink-0" onclick="toggleSidebar()">
                     <i class="fa-solid fa-bars text-sm"></i>
                 </button>
-                <div>
+                <img src="/favicon.svg" alt="Learning Curve" class="lg:hidden w-8 h-8 rounded-lg object-contain flex-shrink-0 bg-white border border-emerald-100 p-0.5">
+                <div class="min-w-0">
                     <h1 class="font-black text-slate-900 text-base leading-tight font-outfit">@yield('page-title','Dashboard')</h1>
                     <div class="flex items-center gap-2 text-[9px] font-bold text-emerald-700 uppercase tracking-widest mt-0.5">
                         <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Admin Hub</span>

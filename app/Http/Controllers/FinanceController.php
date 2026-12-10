@@ -29,31 +29,33 @@ class FinanceController extends Controller
      */
     private function getMainBankAccount()
     {
-        $main = FinanceAccount::where('type', 'bank')->first();
-        if (!$main) {
-            $main = FinanceAccount::create([
-                'name'           => 'Main Bank Account',
-                'account_number' => 'ACC-MAIN-1001',
-                'type'           => 'bank',
-                'balance'        => 200000.00,
-                'description'    => 'Primary Organization Reserve Account',
-            ]);
+        return DB::transaction(function () {
+            $main = FinanceAccount::where('type', 'bank')->lockForUpdate()->first();
+            if (!$main) {
+                $main = FinanceAccount::create([
+                    'name'           => 'Main Bank Account',
+                    'account_number' => 'ACC-MAIN-1001',
+                    'type'           => 'bank',
+                    'balance'        => 200000.00,
+                    'description'    => 'Primary Organization Reserve Account',
+                ]);
 
-            FinanceTransaction::create([
-                'transaction_code' => FinanceTransaction::generateCode(),
-                'transaction_type' => 'deposit',
-                'flow_type'        => 'income',
-                'to_account_id'    => $main->id,
-                'sender_name'      => 'System Opening Reserve',
-                'receiver_name'    => 'Main Bank Account',
-                'amount'           => 200000.00,
-                'status'           => 'completed',
-                'auto_approved'    => true,
-                'notes'            => 'Initial opening balance for Finance Department (₹2,00,000)',
-                'created_by'       => Auth::id(),
-            ]);
-        }
-        return $main;
+                FinanceTransaction::create([
+                    'transaction_code' => FinanceTransaction::generateCode(),
+                    'transaction_type' => 'deposit',
+                    'flow_type'        => 'income',
+                    'to_account_id'    => $main->id,
+                    'sender_name'      => 'System Opening Reserve',
+                    'receiver_name'    => 'Main Bank Account',
+                    'amount'           => 200000.00,
+                    'status'           => 'completed',
+                    'auto_approved'    => true,
+                    'notes'            => 'Initial opening balance for Finance Department (₹2,00,000)',
+                    'created_by'       => Auth::id(),
+                ]);
+            }
+            return $main;
+        });
     }
 
     /**
@@ -61,37 +63,38 @@ class FinanceController extends Controller
      */
     private function processStatusUpdate(FinanceTransaction $transaction, string $newStatus)
     {
-        $oldStatus = $transaction->status;
-
-        if ($oldStatus === $newStatus) {
-            return $transaction;
-        }
-
         $mainAccount = $this->getMainBankAccount();
 
-        DB::transaction(function () use ($transaction, $oldStatus, $newStatus, $mainAccount) {
+        return DB::transaction(function () use ($transaction, $newStatus, $mainAccount) {
+            $fresh = FinanceTransaction::where('id', $transaction->id)->lockForUpdate()->first() ?? $transaction;
+            $oldStatus = $fresh->status;
+
+            if ($oldStatus === $newStatus) {
+                return $fresh;
+            }
+
             $isOldActive = in_array($oldStatus, ['approved', 'completed']);
             $isNewActive = in_array($newStatus, ['approved', 'completed']);
 
-            $amount = (float) $transaction->amount;
+            $amount = (float) $fresh->amount;
 
-            $fromAccount = $transaction->from_account_id ? FinanceAccount::find($transaction->from_account_id) : $mainAccount;
-            $toAccount   = $transaction->to_account_id ? FinanceAccount::find($transaction->to_account_id) : $mainAccount;
+            $fromAccount = $fresh->from_account_id ? FinanceAccount::where('id', $fresh->from_account_id)->lockForUpdate()->first() : FinanceAccount::where('id', $mainAccount->id)->lockForUpdate()->first();
+            $toAccount   = $fresh->to_account_id ? FinanceAccount::where('id', $fresh->to_account_id)->lockForUpdate()->first() : FinanceAccount::where('id', $mainAccount->id)->lockForUpdate()->first();
 
             // If becoming active (was pending/failed -> now approved/completed)
             if (!$isOldActive && $isNewActive) {
-                if ($transaction->flow_type === 'income') {
+                if ($fresh->flow_type === 'income') {
                     if ($toAccount) {
                         $toAccount->increment('balance', $amount);
                     }
-                } elseif ($transaction->flow_type === 'expense') {
+                } elseif ($fresh->flow_type === 'expense') {
                     if ($fromAccount) {
                         if ($fromAccount->balance < $amount) {
                             throw new \Exception("Insufficient balance in {$fromAccount->name}! Available: ₹" . number_format($fromAccount->balance, 2));
                         }
                         $fromAccount->decrement('balance', $amount);
                     }
-                } elseif ($transaction->flow_type === 'transfer') {
+                } elseif ($fresh->flow_type === 'transfer') {
                     if ($fromAccount && $toAccount) {
                         if ($fromAccount->balance < $amount) {
                             throw new \Exception("Insufficient balance in {$fromAccount->name}! Available: ₹" . number_format($fromAccount->balance, 2));
@@ -103,15 +106,15 @@ class FinanceController extends Controller
             }
             // If becoming inactive (was approved/completed -> now pending/failed)
             elseif ($isOldActive && !$isNewActive) {
-                if ($transaction->flow_type === 'income') {
+                if ($fresh->flow_type === 'income') {
                     if ($toAccount) {
                         $toAccount->decrement('balance', $amount);
                     }
-                } elseif ($transaction->flow_type === 'expense') {
+                } elseif ($fresh->flow_type === 'expense') {
                     if ($fromAccount) {
                         $fromAccount->increment('balance', $amount);
                     }
-                } elseif ($transaction->flow_type === 'transfer') {
+                } elseif ($fresh->flow_type === 'transfer') {
                     if ($fromAccount && $toAccount) {
                         $fromAccount->increment('balance', $amount);
                         $toAccount->decrement('balance', $amount);
@@ -119,11 +122,11 @@ class FinanceController extends Controller
                 }
             }
 
-            $transaction->update(['status' => $newStatus]);
+            $fresh->update(['status' => $newStatus]);
 
             // Sync linked Salary Payment if present
-            if ($transaction->salary_payment_id) {
-                $salaryPayment = SalaryPayment::find($transaction->salary_payment_id);
+            if ($fresh->salary_payment_id) {
+                $salaryPayment = SalaryPayment::find($fresh->salary_payment_id);
                 if ($salaryPayment) {
                     $salaryPayment->update([
                         'payment_status' => ($newStatus === 'completed' ? 'paid' : $newStatus),
@@ -131,9 +134,9 @@ class FinanceController extends Controller
                     ]);
                 }
             }
-        });
 
-        return $transaction;
+            return $fresh;
+        });
     }
 
     /**
@@ -401,27 +404,77 @@ class FinanceController extends Controller
         $processed = 0;
 
         foreach ($due as $payment) {
-            $mainAccount = $this->getMainBankAccount();
-
-            $transaction = FinanceTransaction::create([
-                'transaction_code' => FinanceTransaction::generateCode(),
-                'transaction_type' => 'scheduled_payment',
-                'flow_type'        => 'expense',
-                'from_account_id'  => $mainAccount->id,
-                'sender_name'      => 'Main Bank Account (Auto-Scheduled)',
-                'receiver_name'    => $payment->recipient,
-                'amount'           => $payment->amount,
-                'status'           => 'pending',
-                'auto_approved'    => true,
-                'notes'            => ($payment->description ?? $payment->name) . ' [Auto-Scheduled: ' . $payment->scheduleLabel() . ']',
-                'created_by'       => $payment->created_by ?? Auth::id(),
-            ]);
+            $lock = \Illuminate\Support\Facades\Cache::lock("sched_pay_exec_{$payment->id}", 30);
+            if (!$lock->get()) {
+                continue;
+            }
 
             try {
-                $this->processStatusUpdate($transaction, 'completed');
+                $transaction = null;
+                $executed = DB::transaction(function () use ($payment, $ist, $today, &$transaction) {
+                    $fresh = ScheduledPayment::where('id', $payment->id)->lockForUpdate()->first();
+                    if (!$fresh || !$fresh->is_active) {
+                        return false;
+                    }
+                    if ($fresh->last_run_at && $fresh->last_run_at->timezone('Asia/Kolkata')->format('Y-m-d') === $today) {
+                        return false;
+                    }
+
+                    // Extra duplicate guard: same recipient, amount & scheduled_payment today
+                    $alreadyToday = FinanceTransaction::where('transaction_type', 'scheduled_payment')
+                        ->where('receiver_name', $fresh->recipient)
+                        ->where('amount', $fresh->amount)
+                        ->where('status', 'completed')
+                        ->whereDate('created_at', $today)
+                        ->exists();
+                    if ($alreadyToday) {
+                        return false;
+                    }
+
+                    $mainAccount = $this->getMainBankAccount();
+
+                    $transaction = FinanceTransaction::create([
+                        'transaction_code' => FinanceTransaction::generateCode(),
+                        'transaction_type' => 'scheduled_payment',
+                        'flow_type'        => 'expense',
+                        'from_account_id'  => $mainAccount->id,
+                        'sender_name'      => 'Main Bank Account (Auto-Scheduled)',
+                        'receiver_name'    => $fresh->recipient,
+                        'amount'           => $fresh->amount,
+                        'status'           => 'pending',
+                        'auto_approved'    => true,
+                        'notes'            => ($fresh->description ?? $fresh->name) . ' [Auto-Scheduled: ' . $fresh->scheduleLabel() . ']',
+                        'created_by'       => $fresh->created_by ?? Auth::id(),
+                    ]);
+
+                    $this->processStatusUpdate($transaction, 'completed');
+
+                    if ($fresh->recurring) {
+                        $next = $ist->copy()->addMonthNoOverflow()->setDay((int) $fresh->day_of_month);
+                        $fresh->update([
+                            'last_run_at'   => now(),
+                            'next_run_date' => $next->format('Y-m-d'),
+                        ]);
+                    } else {
+                        $fresh->update([
+                            'last_run_at' => now(),
+                            'is_active'   => false,
+                        ]);
+                    }
+
+                    return true;
+                });
+
+                if (!$executed || !$transaction) {
+                    continue;
+                }
             } catch (\Throwable $e) {
-                $transaction->update(['status' => 'failed']);
+                if (isset($transaction) && $transaction) {
+                    $transaction->update(['status' => 'failed']);
+                }
                 continue;
+            } finally {
+                optional($lock)->release();
             }
 
             // ── Real-time notification to admin(s) — blue-tick LC style ──
@@ -469,20 +522,6 @@ class FinanceController extends Controller
                     'finance_scheduler'
                 );
             } catch (\Throwable $e) {
-            }
-
-            // ── Advance / deactivate the schedule ──
-            if ($payment->recurring) {
-                $next = $ist->copy()->addMonthNoOverflow()->setDay((int) $payment->day_of_month);
-                $payment->update([
-                    'last_run_at'  => now(),
-                    'next_run_date' => $next->format('Y-m-d'),
-                ]);
-            } else {
-                $payment->update([
-                    'last_run_at' => now(),
-                    'is_active'   => false,
-                ]);
             }
 
             try {
@@ -654,6 +693,15 @@ class FinanceController extends Controller
 
         $hours  = (float) $request->hours_worked;
         $amount = $request->filled('amount') ? (float) $request->amount : round($hours * self::HOURLY_RATE, 2);
+
+        // Prevent duplicate salary payment for same staff & period within 30 seconds
+        $recentDuplicate = SalaryPayment::where('staff_id', $staff->id)
+            ->where('period_label', $request->period_label)
+            ->where('created_at', '>=', now()->subSeconds(30))
+            ->exists();
+        if ($recentDuplicate) {
+            return back()->with('info', "⚠️ Duplicate payment prevented: Salary for \"{$request->period_label}\" was just processed.");
+        }
 
         $status = $request->status;
         if ($request->has('auto_approve') && in_array($status, ['completed', 'approved', 'pending'])) {

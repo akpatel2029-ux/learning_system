@@ -10,7 +10,7 @@ class CollegeExam extends Model
     protected $table = 'college_exams';
 
     protected $fillable = [
-        'college_admin_id', 'title', 'subject', 'description', 'exam_date',
+        'college_admin_id', 'title', 'subject', 'description', 'instructions', 'exam_date',
         'start_time', 'duration_minutes', 'total_marks', 'status',
         'faculty_name', 'principal_name', 'live_at', 'closed_at', 'results_published_at',
     ];

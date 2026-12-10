@@ -80,6 +80,12 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
             <span class="ml-auto text-[8px] font-black bg-emerald-500 text-white px-1.5 py-0.5 rounded-full animate-pulse">{{ $liveExamCount }} Live</span>
             @endif
         </a>
+        <a href="{{ route('college.departments') }}" class="nav-item {{ request()->routeIs('college.departments*') ? 'active' : '' }}">
+            <i class="nav-icon fa-solid fa-sitemap"></i> Departments
+        </a>
+        <a href="{{ route('college.inquiries') }}" class="nav-item {{ request()->routeIs('college.inquiries*') ? 'active' : '' }}">
+            <i class="nav-icon fa-solid fa-circle-question"></i> Result Inquiries
+        </a>
         <a href="{{ route('college.profile') }}" class="nav-item {{ request()->routeIs('college.profile*') ? 'active' : '' }}">
             <i class="nav-icon fa-solid fa-building"></i> College Profile
         </a>

@@ -13,8 +13,19 @@ class AdminAuthController extends Controller
      */
     public function showLogin()
     {
-        if (Auth::check() && Auth::user()->hasAdminAccess()) {
-            return redirect()->route('admin.panel-select');
+        if (Auth::check()) {
+            $user = Auth::user();
+            if ($user->isAdmin()) {
+                return session('active_department') === 'admin'
+                    ? redirect()->route('admin.dashboard')
+                    : redirect()->route('admin.panel-select');
+            }
+            if ($user->isStaff() && session('active_department') === 'staff') {
+                return redirect()->route('staff.dashboard');
+            }
+            if ($user->isFinance() && session('active_department') === 'finance') {
+                return redirect()->route('finance.dashboard');
+            }
         }
         return view('admin.auth.login');
     }
@@ -28,6 +39,9 @@ class AdminAuthController extends Controller
             'email'    => ['required', 'email'],
             'password' => ['required'],
         ]);
+
+        // Clear any residual session or other guard before authenticating
+        \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
 
         $remember = $request->boolean('remember');
         $authenticated = Auth::attempt($request->only('email', 'password'), $remember);
@@ -46,7 +60,7 @@ class AdminAuthController extends Controller
 
             // Block check
             if ($user->is_blocked) {
-                Auth::logout();
+                \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
                 return back()->withErrors([
                     'email' => 'Your account has been blocked. Please contact the system administrator.',
                 ]);
@@ -54,21 +68,29 @@ class AdminAuthController extends Controller
 
             // Only allow admin-access roles through this gate
             if (! $user->hasAdminAccess()) {
-                Auth::logout();
+                \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
                 return back()->withErrors([
                     'email' => 'Access denied. This portal is restricted to authorised staff and administrators only.',
                 ]);
             }
 
-            // Auto-grant active department ONLY for Main Admin on direct login.
-            // Staff and Finance ALWAYS require password verification at panel-select.
             if ($user->isAdmin()) {
                 session(['active_department' => 'admin']);
+                return redirect()->route('admin.panel-select')
+                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
             }
-            // Staff and Finance land on panel-select and must verify password there.
 
-            return redirect()->route('admin.panel-select')
-                ->with('welcome', 'Welcome back, ' . $user->name . '!');
+            if ($user->isStaff()) {
+                session(['active_department' => 'staff']);
+                return redirect()->route('staff.dashboard')
+                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
+            }
+
+            if ($user->isFinance()) {
+                session(['active_department' => 'finance']);
+                return redirect()->route('finance.dashboard')
+                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
+            }
         }
 
         return back()
@@ -161,10 +183,7 @@ class AdminAuthController extends Controller
      */
     public function logout(Request $request)
     {
-        session()->forget('active_department');
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
         return redirect()->route('admin.login')
             ->with('success', 'You have been securely logged out.');
     }

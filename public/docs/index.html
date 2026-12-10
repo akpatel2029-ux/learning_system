@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Curve — Documentation &amp; Features (v5.0)</title>
+<style>
+:root{
+  --emerald:#10b981; --violet:#8b5cf6; --amber:#f59e0b; --rose:#f43f5e;
+  --blue:#3b82f6; --teal:#14b8a6; --pink:#ec4899; --indigo:#6366f1;
+  --bg:#0f172a; --card:#ffffff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a}
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 40%,#312e81 70%,#6d28d9 100%);
+  color:#fff;padding:70px 20px 90px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 20% 30%,rgba(16,185,129,.25),transparent 40%),
+             radial-gradient(circle at 80% 70%,rgba(139,92,246,.25),transparent 40%)}
+.hero>*{position:relative}
+.badge{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  padding:6px 18px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:18px}
+.hero h1{font-size:clamp(34px,6vw,60px);font-weight:900;letter-spacing:-1px}
+.hero h1 span{background:linear-gradient(90deg,#34d399,#22d3ee,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:720px;margin:16px auto 28px;font-size:17px;color:#cbd5e1;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip{background:rgba(255,255,255,.1);padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600}
+.chip.g{background:rgba(52,211,153,.2);color:#6ee7b7}
+.chip.v{background:rgba(167,139,250,.2);color:#c4b5fd}
+.chip.a{background:rgba(251,191,36,.2);color:#fcd34d}
+.chip.r{background:rgba(251,113,133,.2);color:#fda4af}
+.chip.b{background:rgba(96,165,250,.2);color:#93c5fd}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(15,23,42,.92);backdrop-filter:blur(10px);
+  display:flex;gap:4px;overflow-x:auto;padding:10px 16px;justify-content:center}
+nav.toc a{color:#e2e8f0;text-decoration:none;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;white-space:nowrap}
+nav.toc a:hover{background:#334155}
+main{max-width:1150px;margin:-50px auto 60px;padding:0 20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:40px}
+.stat{background:var(--card);border-radius:16px;padding:22px 16px;text-align:center;box-shadow:0 10px 30px rgba(2,6,23,.12)}
+.stat b{display:block;font-size:30px;font-weight:900}
+.stat span{font-size:12px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.s1 b{color:var(--emerald)}.s2 b{color:var(--violet)}.s3 b{color:var(--amber)}
+.s4 b{color:var(--rose)}.s5 b{color:var(--blue)}.s6 b{color:var(--teal)}
+section{margin-bottom:56px}
+h2.sec{font-size:26px;font-weight:900;display:flex;align-items:center;gap:12px;margin-bottom:6px}
+h2.sec .dot{width:14px;height:14px;border-radius:4px;flex-shrink:0}
+p.sub{color:#64748b;margin-bottom:22px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+.card{background:var(--card);border-radius:18px;padding:24px;box-shadow:0 4px 20px rgba(2,6,23,.07);border-top:5px solid var(--emerald)}
+.card.v{border-top-color:var(--violet)}.card.a{border-top-color:var(--amber)}
+.card.r{border-top-color:var(--rose)}.card.b{border-top-color:var(--blue)}
+.card.t{border-top-color:var(--teal)}.card.p{border-top-color:var(--pink)}
+.card h3{font-size:18px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card .tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;border-radius:999px;padding:3px 10px;margin-left:auto}
+.tag.new{background:#dcfce7;color:#15803d}.tag.pro{background:#ede9fe;color:#6d28d9}
+ul.feats{list-style:none;margin-top:12px}
+ul.feats li{padding:7px 0 7px 28px;position:relative;font-size:14px;color:#334155;line-height:1.45}
+ul.feats li::before{content:"✔";position:absolute;left:2px;font-weight:900;font-size:13px}
+.card li::before{color:var(--emerald)}.card.v li::before{color:var(--violet)}
+.card.a li::before{color:var(--amber)}.card.r li::before{color:var(--rose)}
+.card.b li::before{color:var(--blue)}.card.t li::before{color:var(--teal)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.shot{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 8px 25px rgba(2,6,23,.1);cursor:zoom-in;transition:transform .2s}
+.shot:hover{transform:translateY(-4px)}
+.shot img{width:100%;display:block;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.shot .cap{padding:14px 16px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.shot .cap small{margin-left:auto;color:#94a3b8;font-weight:600}
+.lightbox{display:none;position:fixed;inset:0;background:rgba(2,6,23,.93);z-index:100;padding:30px;align-items:center;justify-content:center;flex-direction:column}
+.lightbox:target{display:flex}
+.lightbox img{max-width:95vw;max-height:85vh;border-radius:12px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+.lightbox .x{position:absolute;top:18px;right:26px;color:#fff;font-size:34px;text-decoration:none;font-weight:300}
+.steps{counter-reset:st;display:grid;gap:14px}
+.step{background:var(--card);border-radius:14px;padding:18px 18px 18px 66px;position:relative;box-shadow:0 3px 14px rgba(2,6,23,.06)}
+.step::before{counter-increment:st;content:counter(st);position:absolute;left:18px;top:16px;width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--emerald),var(--teal));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+.step b{display:block;margin-bottom:2px}
+.step code{background:#f1f5f9;padding:2px 8px;border-radius:6px;font-size:13px;color:#0e7490}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(2,6,23,.07)}
+th,td{padding:12px 14px;text-align:left;font-size:14px;border-bottom:1px solid #e2e8f0}
+th{background:#0f172a;color:#e2e8f0;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+tr:last-child td{border-bottom:none}
+.role{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.role.stu{background:#d1fae5;color:#065f46}.role.adm{background:#ede9fe;color:#4c1d95}
+.role.stf{background:#fef3c7;color:#92400e}.role.fin{background:#ffe4e6;color:#9f1239}
+footer{text-align:center;padding:36px 20px;color:#64748b;font-size:13px;background:#0f172a;color:#94a3b8;margin-top:20px}
+footer b{color:#e2e8f0}
+@media(max-width:600px){main{margin-top:-40px}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge">📘 Official Documentation — v5.0 · Latest Update</div>
+  <h1>Learning Curve <span>— Learn Without Limits</span></h1>
+  <p>India's smartest LMS platform powering student learning, campus exams, institutional management, finance control and an AI-powered support ecosystem. Built at <b>LJ University</b>.</p>
+  <div class="chips">
+    <span class="chip g">🎓 Student Portal</span>
+    <span class="chip v">🏫 Campus / College Panel</span>
+    <span class="chip a">🛠 Admin Panel</span>
+    <span class="chip r">💼 Staff Portal</span>
+    <span class="chip b">💰 Finance Panel</span>
+    <span class="chip">🖥 Technical Support</span>
+  </div>
+</div>
+
+<nav class="toc">
+  <a href="#panels">Panels</a>
+  <a href="#changelog">v5 New</a>
+  <a href="#student">Student</a>
+  <a href="#campus">Campus</a>
+  <a href="#admin">Admin</a>
+  <a href="#staff">Staff</a>
+  <a href="#finance">Finance</a>
+  <a href="#tech">Technical</a>
+  <a href="#screenshots">Screenshots</a>
+  <a href="#security">Security</a>
+  <a href="#roles">Roles</a>
+  <a href="#setup">Setup</a>
+</nav>
+
+<main>
+
+<div class="stats">
+  <div class="stat s1"><b>6</b><span>Portals</span></div>
+  <div class="stat s2"><b>260+</b><span>Routes</span></div>
+  <div class="stat s3"><b>45+</b><span>Controllers</span></div>
+  <div class="stat s4"><b>AI</b><span>Chat Support</span></div>
+  <div class="stat s5"><b>Multi</b><span>Games Zone</span></div>
+  <div class="stat s6"><b>24/7</b><span>Ticket System</span></div>
+</div>
+
+<section id="panels">
+  <h2 class="sec"><span class="dot" style="background:var(--emerald)"></span>🚀 Platform at a Glance</h2>
+  <p class="sub">One platform, six specialised panels. Every role gets its own login, dashboard and toolset.</p>
+  <div class="grid">
+    <div class="card"><h3>🎓 Student &amp; Visitor</h3><span class="tag pro">Core</span>
+      <ul class="feats">
+        <li>Free registration with email OTP verification</li>
+        <li>Course library, categories, levels &amp; search</li>
+        <li>Video progress tracking &amp; auto-completion</li>
+        <li>Tasks, submissions and graded assignments</li>
+        <li>Instant verified certificates (PDF download)</li>
+        <li>AI chat assistant &amp; help center</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>🏫 Campus / College</h3><span class="tag pro">Core</span>
+      <ul class="feats">
+        <li>College admin registration with logo &amp; branding</li>
+        <li>Domain-based campus access control</li>
+        <li>Student approve / reject with OTP + bulk import</li>
+        <li>Campus enrollment management</li>
+        <li>Full exam engine: create, publish, take, result</li>
+      </ul>
+    </div>
+    <div class="card a"><h3>🛠 Super Admin</h3><span class="tag pro">Core</span>
+      <ul class="feats">
+        <li>Department switching &amp; panel selector</li>
+        <li>User management with Google Sheet sync</li>
+        <li>Master export (Excel / Email) &amp; activity logs</li>
+        <li>Impersonate any user for live debugging</li>
+        <li>Announcements, ads, analytics &amp; maintenance mode</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>💼 Staff Portal</h3><span class="tag new">Updated</span>
+      <ul class="feats">
+        <li>Clock-in / clock-out attendance with work logs</li>
+        <li>Task assignments &amp; submissions grading</li>
+        <li>Team chat (poll-based live messaging)</li>
+        <li>Ticket handling, transfers &amp; holiday calendar</li>
+        <li>Game zone access &amp; staff leaderboard</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>💰 Finance Panel</h3><span class="tag new">New</span>
+      <ul class="feats">
+        <li>Transactions ledger with status control</li>
+        <li>Client payments, expenses &amp; budgets</li>
+        <li>Scheduled auto-payments (run / pause / delete)</li>
+        <li>Bank details &amp; email receipts</li>
+      </ul>
+    </div>
+    <div class="card t"><h3>🖥 Technical Support</h3><span class="tag new">New</span>
+      <ul class="feats">
+        <li>Bug reports with screenshot attachment</li>
+        <li>Assign to engineer, priority &amp; status flow</li>
+        <li>Admin notes &amp; update history log</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="student">
+  <h2 class="sec"><span class="dot" style="background:var(--emerald)"></span>🎓 Student Portal — Full Features</h2>
+  <p class="sub">Everything a learner needs, from signup to certificate.</p>
+  <div class="grid">
+    <div class="card"><h3>🔐 Auth &amp; Profile</h3>
+      <ul class="feats">
+        <li>Register → OTP email verify → login</li>
+        <li>Forgot password with OTP reset flow</li>
+        <li>Profile update, change password</li>
+        <li>Action PIN verify for sensitive actions</li>
+        <li>Date-password vault (add / toggle / delete)</li>
+      </ul>
+    </div>
+    <div class="card"><h3>📚 Learning</h3>
+      <ul class="feats">
+        <li>Browse public courses, filter &amp; explore</li>
+        <li>Enroll / unenroll, "My Courses" dashboard</li>
+        <li>Video progress with <code>update-progress</code> + auto-complete</li>
+        <li>Course tasks: view, submit, track status</li>
+        <li>Course feedback &amp; ratings</li>
+      </ul>
+    </div>
+    <div class="card"><h3>🏆 Certificates &amp; Exams</h3>
+      <ul class="feats">
+        <li>Auto-issued certificate on course completion</li>
+        <li>Verified certificate view + PDF download</li>
+        <li>Resend certificate by email</li>
+        <li>"My Certificates" gallery + public demo certificates</li>
+        <li>Campus exams: take, submit, instant result</li>
+      </ul>
+    </div>
+    <div class="card"><h3>🎮 Game Zone &amp; Extras</h3><span class="tag new">New</span>
+      <ul class="feats">
+        <li>Multiplayer lobby with invite system</li>
+        <li>Real-time move polling, resign / decline</li>
+        <li>Global leaderboard</li>
+        <li>Live support chat with staff (poll-based)</li>
+        <li>Notification center with read-all</li>
+      </ul>
+    </div>
+    <div class="card"><h3>🤖 AI Assistant</h3><span class="tag new">New</span>
+      <ul class="feats">
+        <li>Built-in AI chat for instant doubt solving</li>
+        <li>Context-aware course help</li>
+        <li>Fallback to human help-center tickets</li>
+      </ul>
+    </div>
+    <div class="card"><h3>📦 My Data (Privacy)</h3>
+      <ul class="feats">
+        <li>Full profile data export (download / email)</li>
+        <li>Export history tracker</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="campus">
+  <h2 class="sec"><span class="dot" style="background:var(--violet)"></span>🏫 Campus / College Panel</h2>
+  <p class="sub">Institution-level control for colleges registered on the platform.</p>
+  <div class="grid">
+    <div class="card v"><h3>🏛 College Admin</h3>
+      <ul class="feats">
+        <li>College registration with logo, website &amp; contact person</li>
+        <li>Pending → approved workflow (super admin approves)</li>
+        <li>Campus domains: map custom domains, toggle active</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>👥 Campus Students</h3>
+      <ul class="feats">
+        <li>Add students manually or bulk import</li>
+        <li>Approve (OTP) / reject with reason</li>
+        <li>Status management &amp; auto-approve-all mode</li>
+        <li>Course enroll / unenroll per student</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>📝 Exam System</h3><span class="tag new">New</span>
+      <ul class="feats">
+        <li>Create exams with question bank</li>
+        <li>Publish / unpublish control</li>
+        <li>Attempts, answers, auto-graded results</li>
+        <li>One-time exam setup route for instant DB bootstrap</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="admin">
+  <h2 class="sec"><span class="dot" style="background:var(--amber)"></span>🛠 Super Admin Panel</h2>
+  <p class="sub">Total platform control — users, content, analytics and monitoring.</p>
+  <div class="grid">
+    <div class="card a"><h3>👤 User &amp; Student Management</h3>
+      <ul class="feats">
+        <li>All users list: edit, block/unblock, delete, bulk actions</li>
+        <li>Google Sheet link &amp; sync for user data</li>
+        <li>Master export: download or email full dataset</li>
+      </ul>
+    </div>
+    <div class="card a"><h3>📚 Course Management</h3>
+      <ul class="feats">
+        <li>Create / edit / update / delete courses</li>
+        <li>Bulk course operations, toggle visibility</li>
+        <li>Course tasks with submissions &amp; grading</li>
+      </ul>
+    </div>
+    <div class="card a"><h3>📢 Content &amp; Marketing</h3>
+      <ul class="feats">
+        <li>Announcements (CRUD + toggle)</li>
+        <li>Ad manager with on/off switch</li>
+        <li>Mail compose &amp; mail logs</li>
+        <li>Auto-send notification engine</li>
+      </ul>
+    </div>
+    <div class="card a"><h3>📊 Monitoring &amp; Tools</h3>
+      <ul class="feats">
+        <li>Analytics dashboard (growth, engagement)</li>
+        <li>Activity logs with one-click clear</li>
+        <li>Impersonation: start/stop as any user</li>
+        <li>Inbox with reply &amp; mark-read</li>
+        <li>Staff holiday manager</li>
+        <li>Department switch + verify-PIN security</li>
+      </ul>
+    </div>
+    <div class="card a"><h3>⚙ System Tools</h3>
+      <ul class="feats">
+        <li><b>/sys-status</b> — live DB, tables, migrations &amp; log viewer</li>
+        <li>One-click campus table setup / exam setup / fix scripts</li>
+        <li>Maintenance mode toggle in settings</li>
+      </ul>
+    </div>
+    <div class="card a"><h3>🎟 Support Management</h3>
+      <ul class="feats">
+        <li>Support inbox: reply, status, transfer</li>
+        <li>Ticket queue management</li>
+        <li>Technical report assignment &amp; notes</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="staff">
+  <h2 class="sec"><span class="dot" style="background:var(--rose)"></span>💼 Staff Portal</h2>
+  <div class="grid">
+    <div class="card r"><h3>⏱ Attendance &amp; Work</h3>
+      <ul class="feats">
+        <li>Clock-in / clock-out with daily work logs</li>
+        <li>Holiday calendar view</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>✅ Task Ops</h3>
+      <ul class="feats">
+        <li>Assigned tasks: view, update, submit</li>
+        <li>Grade student submissions</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>💬 Communication</h3>
+      <ul class="feats">
+        <li>Team chat (send + poll)</li>
+        <li>Student chat: accept, reply, close, transfer</li>
+        <li>Tickets: reply, status, transfer</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>🎮 Perks</h3>
+      <ul class="feats">
+        <li>Game zone + staff leaderboard</li>
+        <li>Game invite accept / decline</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="finance">
+  <h2 class="sec"><span class="dot" style="background:var(--blue)"></span>💰 Finance Panel</h2>
+  <div class="grid">
+    <div class="card b"><h3>Transactions</h3>
+      <ul class="feats">
+        <li>Full income / expense ledger</li>
+        <li>Mark payments as paid, status control</li>
+        <li>Client payment entry</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Planning</h3>
+      <ul class="feats">
+        <li>Budgets &amp; expense categories</li>
+        <li>Scheduled payments: run, pause, delete</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Banking</h3>
+      <ul class="feats">
+        <li>Bank details management</li>
+        <li>Email transaction receipts</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="tech">
+  <h2 class="sec"><span class="dot" style="background:var(--teal)"></span>🖥 Technical Support System</h2>
+  <div class="grid">
+    <div class="card t"><h3>🐞 Report Flow</h3>
+      <ul class="feats">
+        <li>Any user submits a report with screenshot, page URL, browser &amp; device</li>
+        <li>Priority (low / medium / high) + status lifecycle</li>
+      </ul>
+    </div>
+    <div class="card t"><h3>🔧 Resolution</h3>
+      <ul class="feats">
+        <li>Assign to engineer, admin notes</li>
+        <li>Started / solved timestamps, update history</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <h2 class="sec"><span class="dot" style="background:var(--pink)"></span>📸 Latest Screenshots</h2>
+  <p class="sub">Click any screenshot to view full size.</p>
+  <div class="shots">
+    <a class="shot" href="#img-home"><img src="screenshots/Home.png" alt="Home page"><div class="cap">🏠 Home / Landing Page <small>Public</small></div></a>
+    <a class="shot" href="#img-login"><img src="screenshots/Login.png" alt="Login"><div class="cap">🔐 Login Page <small>All roles</small></div></a>
+    <a class="shot" href="#img-reg"><img src="screenshots/Registration.png" alt="Registration"><div class="cap">📝 Registration <small>Student</small></div></a>
+    <a class="shot" href="#img-panel"><img src="screenshots/select-panel.png" alt="Panel selector"><div class="cap">🎛 Panel Selector <small>Multi-role</small></div></a>
+    <a class="shot" href="#img-dash"><img src="screenshots/Dashboard.png" alt="Dashboard"><div class="cap">📊 Student Dashboard <small>Learning path</small></div></a>
+    <a class="shot" href="#img-admin"><img src="screenshots/admin.png" alt="Admin panel"><div class="cap">🛠 Admin Panel <small>Super admin</small></div></a>
+    <a class="shot" href="#img-staff"><img src="screenshots/staff-portal.png" alt="Staff portal"><div class="cap">💼 Staff Portal <small>Team tools</small></div></a>
+    <a class="shot" href="#img-fin"><img src="screenshots/finance1.png" alt="Finance panel"><div class="cap">💰 Finance Panel <small>Transactions</small></div></a>
+  </div>
+</section>
+
+<div class="lightbox" id="img-home"><a class="x" href="#screenshots">&times;</a><img src="screenshots/Home.png" alt="Home"></div>
+<div class="lightbox" id="img-login"><a class="x" href="#screenshots">&times;</a><img src="screenshots/Login.png" alt="Login"></div>
+<div class="lightbox" id="img-reg"><a class="x" href="#screenshots">&times;</a><img src="screenshots/Registration.png" alt="Registration"></div>
+<div class="lightbox" id="img-panel"><a class="x" href="#screenshots">&times;</a><img src="screenshots/select-panel.png" alt="Panel"></div>
+<div class="lightbox" id="img-dash"><a class="x" href="#screenshots">&times;</a><img src="screenshots/Dashboard.png" alt="Dashboard"></div>
+<div class="lightbox" id="img-admin"><a class="x" href="#screenshots">&times;</a><img src="screenshots/admin.png" alt="Admin"></div>
+<div class="lightbox" id="img-staff"><a class="x" href="#screenshots">&times;</a><img src="screenshots/staff-portal.png" alt="Staff"></div>
+<div class="lightbox" id="img-fin"><a class="x" href="#screenshots">&times;</a><img src="screenshots/finance1.png" alt="Finance"></div>
+
+<section id="changelog">
+  <h2 class="sec"><span class="dot" style="background:var(--violet)"></span>🆕 What's New in v5</h2>
+  <div class="grid">
+    <div class="card v"><h3>🤖 AI Assistant</h3><span class="tag new">NEW</span>
+      <ul class="feats">
+        <li>Built-in AI chat for instant doubt solving</li>
+        <li>Course-aware help with human ticket fallback</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>🎮 Game Zone</h3><span class="tag new">NEW</span>
+      <ul class="feats">
+        <li>Multiplayer lobby, invites, live move polling</li>
+        <li>Global leaderboard</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>📝 Campus Exams</h3><span class="tag new">NEW</span>
+      <ul class="feats">
+        <li>Full exam engine: questions, publish, attempts, auto-graded results</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>💰 Finance Panel</h3><span class="tag new">NEW</span>
+      <ul class="feats">
+        <li>Transactions, budgets, scheduled payments, receipts</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>🖥 Technical Support</h3><span class="tag new">NEW</span>
+      <ul class="feats">
+        <li>Screenshot bug reports, assignment, status flow, update history</li>
+      </ul>
+    </div>
+    <div class="card v"><h3>⚡ Power Tools</h3><span class="tag new">NEW</span>
+      <ul class="feats">
+        <li>Impersonation (audited), master export, Google Sheet sync</li>
+        <li>Announcements, ads, inbox, auto-notifications, maintenance mode</li>
+        <li>/sys-status live debugger with one-click DB setup buttons</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="security">
+  <h2 class="sec"><span class="dot" style="background:var(--indigo)"></span>🔒 Security &amp; Auth</h2>
+  <table>
+    <tr><th>Feature</th><th>Where</th><th>Detail</th></tr>
+    <tr><td>Email OTP verification</td><td>Registration &amp; campus student approval</td><td>6-digit OTP with expiry + resend</td></tr>
+    <tr><td>OTP password reset</td><td>Forgot password</td><td>Verify by OTP, then set new password</td></tr>
+    <tr><td>Action PIN</td><td>Admin sensitive actions</td><td>Extra PIN verify before destructive ops</td></tr>
+    <tr><td>Role-separated logins</td><td>All panels</td><td>Student / Admin / Staff / Finance / College each isolated</td></tr>
+    <tr><td>Impersonation control</td><td>Admin</td><td>Start/stop with full audit trail in activity logs</td></tr>
+    <tr><td>Maintenance mode</td><td>Admin settings</td><td>Instant platform freeze toggle</td></tr>
+  </table>
+</section>
+
+<section id="roles">
+  <h2 class="sec"><span class="dot" style="background:var(--teal)"></span>🧭 Role &amp; Route Map</h2>
+  <table>
+    <tr><th>Role</th><th>Key Areas</th><th>Sample Routes</th></tr>
+    <tr><td><span class="role stu">Student</span></td><td>Courses, tasks, certificates, AI chat, games, exams</td><td><code>/courses</code> <code>/certificate</code> <code>/ai/chat</code> <code>/gamezone/play</code></td></tr>
+    <tr><td><span class="role adm">Admin</span></td><td>Users, courses, analytics, exports, impersonation, mail, support, settings</td><td><code>/admin/users</code> <code>/analytics</code> <code>/export/master</code> <code>/admin/settings</code></td></tr>
+    <tr><td><span class="role stf">Staff</span></td><td>Attendance, worklogs, tasks, team chat, tickets, games, holidays</td><td><code>/staff</code> <code>/clock-in</code> <code>/team-chat</code> <code>/tickets</code></td></tr>
+    <tr><td><span class="role fin">Finance</span></td><td>Transactions, budgets, scheduled payments, receipts</td><td><code>/finance</code> <code>/budgets</code> <code>/scheduled-payments/run</code></td></tr>
+    <tr><td><span class="role adm">College Admin</span></td><td>Campus students, enrollments, domains, exams</td><td><code>/college/students</code> <code>/exams</code> <code>/domains</code></td></tr>
+    <tr><td><span class="role stu">Anyone</span></td><td>Tech reports, help center</td><td><code>/tech-reports</code> <code>/help</code></td></tr>
+  </table>
+</section>
+
+<section id="setup">
+  <h2 class="sec"><span class="dot" style="background:var(--amber)"></span>🧰 Setup &amp; Tech Stack</h2>
+  <div class="steps">
+    <div class="step"><b>Environment</b>PHP 8.2+ (XAMPP), Laravel 12, PostgreSQL / MySQL, Tailwind CSS, Font Awesome, Vite.</div>
+    <div class="step"><b>Install</b>Run <code>composer install</code>, copy <code>.env.example</code> → <code>.env</code>, set DB + mail credentials, then <code>php artisan key:generate</code>.</div>
+    <div class="step"><b>Database bootstrap</b>Open <code>/sys-status</code> and use the one-click buttons: <b>Run Campus Table Setup</b>, <b>Run Exam System Setup</b>, or the full <b>Fix Campus+College</b> script.</div>
+    <div class="step"><b>First admin</b>Register the first admin, then verify the department PIN from <code>/sys-status</code> logs.</div>
+    <div class="step"><b>Deploy note</b>On Render, logs stream to stderr — check the Render dashboard, not <code>storage/logs</code>.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <b>Learning Curve</b> — LJ University · Documentation v5.0 · Panels: 6 · Routes: 260+<br>
+  © <span id="yr"></span> Learning Curve. All rights reserved.
+  <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</footer>
+</body>
+</html>

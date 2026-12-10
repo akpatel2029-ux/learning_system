@@ -27,12 +27,8 @@ class FinanceAuthController extends Controller
             'password' => ['required'],
         ]);
 
-        // Logout any current session first
-        if (Auth::check()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
+        // Logout any current session across all guards first
+        \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
 
         $authenticated = Auth::attempt([
             'email'    => $request->email,
@@ -73,10 +69,7 @@ class FinanceAuthController extends Controller
     /** Finance Logout */
     public function logout(Request $request)
     {
-        session()->forget('active_department');
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
         return redirect()->route('finance.login')
             ->with('success', 'You have been logged out of the Finance Portal.');
     }

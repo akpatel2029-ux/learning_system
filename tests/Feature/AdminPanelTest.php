@@ -20,12 +20,14 @@ class AdminPanelTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::create([
-            'name'     => 'Admin User',
-            'email'    => 'admin@gmail.com',
-            'password' => bcrypt('password'),
-            'role'     => 'admin',
-        ]);
+        $this->admin = User::updateOrCreate(
+            ['email' => 'admin.test@learningcurve.com'],
+            [
+                'name'     => 'Admin User',
+                'password' => bcrypt('password'),
+                'role'     => 'admin',
+            ]
+        );
 
         $this->student = User::create([
             'name'     => 'Student User',

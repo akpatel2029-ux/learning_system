@@ -13,18 +13,42 @@
                 </div>
                 <div>
                     <h3 class="font-extrabold text-sm font-outfit leading-tight flex items-center gap-1.5">
-                        Learning Curve AI
+                        @if(Auth::guard('campus')->check())
+                            College Student AI
+                        @elseif(Auth::guard('college')->check())
+                            College Admin AI
+                        @elseif(Auth::check() && Auth::user()->isAdmin())
+                            Admin AI Assistant
+                        @elseif(Auth::check() && Auth::user()->isStaff())
+                            Staff AI Assistant
+                        @elseif(Auth::check() && Auth::user()->isFinance())
+                            Finance AI Assistant
+                        @else
+                            Student AI Assistant
+                        @endif
                         <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
                     </h3>
-                    <p class="text-[10px] text-emerald-100/90 font-medium">Instant Query Resolution 24/7</p>
+                    <p class="text-[10px] text-emerald-100/90 font-medium">Role-Aware Instant Assistant 24/7</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
+                @if(Auth::check() && Auth::user()->hasAdminAccess())
+                <a href="{{ route('team-chat.index') }}" title="Open Team Chat"
+                   class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold border border-white/30 transition flex items-center gap-1">
+                    <i class="fa-solid fa-comments text-[10px]"></i> Team Chat
+                </a>
+                @elseif(Auth::guard('campus')->check())
+                <a href="{{ route('campus.inquiries') }}" title="Result Inquiries"
+                   class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold border border-white/30 transition flex items-center gap-1">
+                    <i class="fa-solid fa-circle-question text-[10px]"></i> Inquiry
+                </a>
+                @elseif(Auth::check())
                 <a href="{{ route('chat.student') }}" title="Chat with Live Staff Agent"
                    class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold border border-white/30 transition flex items-center gap-1">
                     <i class="fa-solid fa-user-tie text-[10px]"></i> Live Agent
                 </a>
+                @endif
                 <button onclick="toggleAiChat()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
@@ -36,9 +60,15 @@
             <span class="font-bold text-emerald-800 flex items-center gap-1.5">
                 <i class="fa-solid fa-bolt text-amber-500"></i> AI Automated Assistant
             </span>
+            @if(Auth::check() && Auth::user()->isStudent())
             <a href="{{ route('chat.student') }}" class="font-extrabold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1">
                 Chat with Agent <i class="fa-solid fa-arrow-right text-[9px]"></i>
             </a>
+            @elseif(Auth::check() && Auth::user()->hasAdminAccess())
+            <a href="{{ route('collaboration.index') }}" class="font-extrabold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1">
+                Team Collaboration <i class="fa-solid fa-arrow-right text-[9px]"></i>
+            </a>
+            @endif
         </div>
 
         {{-- Messages Container --}}
@@ -211,7 +241,8 @@ async function sendAiMessage() {
     stream.scrollTop = stream.scrollHeight;
 
     try {
-        const res = await fetch("{{ route('ai.chat') }}", {
+        const aiEndpoint = "{{ Auth::guard('campus')->check() ? route('campus.ai.chat') : (Auth::guard('college')->check() ? route('college.ai.chat') : route('ai.chat')) }}";
+        const res = await fetch(aiEndpoint, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

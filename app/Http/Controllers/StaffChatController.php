@@ -15,11 +15,14 @@ class StaffChatController extends Controller
     public function index(Request $request)
     {
         $currentUser = Auth::user();
+        abort_unless($currentUser && $currentUser->hasAdminAccess(), 403, 'Access denied.');
 
         // Strictly fetch ONLY admin, staff, and finance team members (EXCLUDING students)
         $teamMembers = User::whereIn('role', ['admin', 'staff', 'finance'])
             ->where('id', '!=', $currentUser->id)
-            ->where('is_blocked', false)
+            ->where(function ($q) {
+                $q->where('is_blocked', false)->orWhereNull('is_blocked');
+            })
             ->get();
 
         // Calculate latest message & unread count for each staff/admin member
@@ -131,24 +134,37 @@ class StaffChatController extends Controller
     public function poll(Request $request, User $user)
     {
         $currentUser = Auth::user();
+        abort_unless($currentUser && $currentUser->hasAdminAccess(), 403, 'Access denied.');
 
         if (!in_array($user->role, ['admin', 'staff', 'finance'])) {
             return response()->json(['messages' => []]);
         }
 
-        $since = ($request->filled('since') && $request->since > 0)
-            ? \Carbon\Carbon::createFromTimestampMs((int) $request->since)
-            : now()->subSeconds(3);
+        $afterId = (int) $request->input('after_id', 0);
 
-        $newMessages = StaffChatMessage::where('sender_id', $user->id)
-            ->where('receiver_id', $currentUser->id)
-            ->where('created_at', '>', $since)
-            ->orderBy('created_at', 'asc')
-            ->get();
+        $query = StaffChatMessage::where(function ($q) use ($currentUser, $user) {
+            $q->where(function ($sub) use ($currentUser, $user) {
+                $sub->where('sender_id', $user->id)->where('receiver_id', $currentUser->id);
+            })->orWhere(function ($sub) use ($currentUser, $user) {
+                $sub->where('sender_id', $currentUser->id)->where('receiver_id', $user->id);
+            });
+        });
 
-        // Mark as read
-        if ($newMessages->isNotEmpty()) {
-            StaffChatMessage::whereIn('id', $newMessages->pluck('id'))->update(['is_read' => true]);
+        if ($afterId > 0) {
+            $query->where('id', '>', $afterId);
+        } elseif ($request->filled('since') && $request->since > 0) {
+            $since = \Carbon\Carbon::createFromTimestampMs((int) $request->since);
+            $query->where('created_at', '>', $since);
+        } else {
+            $query->where('created_at', '>', now()->subSeconds(5));
+        }
+
+        $newMessages = $query->orderBy('id', 'asc')->get();
+
+        // Mark incoming messages as read
+        $incomingIds = $newMessages->where('sender_id', $user->id)->pluck('id');
+        if ($incomingIds->isNotEmpty()) {
+            StaffChatMessage::whereIn('id', $incomingIds)->update(['is_read' => true]);
         }
 
         $formatted = $newMessages->map(fn($m) => [
@@ -156,8 +172,8 @@ class StaffChatController extends Controller
             'sender_id'   => $m->sender_id,
             'receiver_id' => $m->receiver_id,
             'message'     => e($m->message),
-            'is_me'       => false,
-            'sender_name' => $user->name,
+            'is_me'       => $m->sender_id === $currentUser->id,
+            'sender_name' => $m->sender_id === $currentUser->id ? $currentUser->name : $user->name,
             'time'        => $m->created_at->format('h:i A'),
             'ts'          => $m->created_at->valueOf(),
         ]);

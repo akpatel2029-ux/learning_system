@@ -151,6 +151,15 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f6faf8;min-height:10
 
   <!-- Footer -->
   <div class="px-3 py-3 border-t border-green-100 flex-shrink-0">
+    <a href="{{ route('staff.id-card') }}" class="nav-link text-sky-700 hover:bg-sky-50">
+      <i class="fa-solid fa-id-card w-4 text-center text-sky-500"></i> My Digital ID Card
+    </a>
+    <a href="{{ route('collaboration.index') }}" class="nav-link text-emerald-700 hover:bg-emerald-50">
+      <i class="fa-solid fa-people-group w-4 text-center text-emerald-500"></i> Team Collaboration
+    </a>
+    <a href="{{ route('staff.tech-dashboard') }}" class="nav-link text-indigo-700 hover:bg-indigo-50">
+      <i class="fa-solid fa-microchip w-4 text-center text-indigo-500"></i> Tech Dashboard
+    </a>
     <a href="{{ route('admin.panel-select') }}" class="nav-link text-amber-700 hover:bg-amber-50">
       <i class="fa-solid fa-arrows-rotate w-4 text-center text-amber-500"></i> Switch Department
     </a>

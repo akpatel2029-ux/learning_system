@@ -13,8 +13,8 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password', 'role', 'is_blocked',
                            'auto_change_pass', 'auto_change_pass_date', 'auto_change_pass_value',
-                           'created_by', 'position', 'salary', 'salary_currency',
-                           'salary_cycle', 'joining_date', 'staff_notes',
+                           'created_by', 'position', 'department', 'employee_id', 'avatar',
+                           'salary', 'salary_currency', 'salary_cycle', 'joining_date', 'staff_notes',
                            'bank_account', 'bank_name', 'bank_ifsc', 'account_holder'];
 
     protected $hidden = ['password', 'remember_token'];

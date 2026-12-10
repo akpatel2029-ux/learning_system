@@ -1,92 +1,204 @@
 ================================================================================
-           LEARNING CURVE SYSTEM - COMPLETE SUMMARY & FEATURES
+     LEARNING CURVE SYSTEM - v5 COMPLETE SUMMARY & FEATURES (LATEST BUILD)
 ================================================================================
+Generated for : Learning Curve LMS Project (LJ University)
+Doc Version   : v5.0
+Portals       : 6 (Student, Campus/College, Super Admin, Staff, Finance, Tech)
+Scale         : 260+ Routes | 45+ Controllers | 40+ DB Tables
 
 [ 1. TECH STACK (Yeh Sab Tech Use Hua Hai) ]
 --------------------------------------------------------------------------------
-• Backend Framework : Laravel 11 (PHP 8.2+)
-• Database          : MySQL / MariaDB (Eloquent ORM, Migrations, Pivot Tables)
-• Frontend & UI     : Tailwind CSS, HTML5, Vanilla JavaScript, FontAwesome 6 Icons
+• Backend Framework : Laravel 12 (PHP 8.2+)
+• Database          : MySQL / PostgreSQL (Eloquent ORM, Migrations, Pivot Tables,
+                      Domain-based multi-tenant campus tables)
+• Frontend & UI     : Tailwind CSS, HTML5, Vanilla JS (poll-based live updates),
+                      FontAwesome 6 Icons
 • Fonts             : Plus Jakarta Sans & Outfit (Google Fonts)
-• PDF Generation    : DomPDF (Barryvdh Laravel-DomPDF) for PDF Certificates
+• PDF Generation    : DomPDF 3.1 (barryvdh/laravel-dompdf) — PDF Certificates
 • Email System      : Laravel Mailer + Custom MailLogger & DB Mail Logs
-• Security          : Multi-Department Role Auth (Student, Instructor, Admin, Staff, Finance), Date-Password Security, CSRF Protection, Encrypted Passwords.
+• AI Integration    : Built-in AI Chat Assistant (doubt solving)
+• Deployment        : XAMPP local + Render (logs stderr pe stream hote hain)
+• Dev Tools         : /sys-status live debugger (tables, config, migrations,
+                      last 80 log lines, one-click setup buttons)
+• Security          : Multi-Department Role Auth, OTP Email Verification,
+                      Action-PIN for sensitive ops, Date-Password Security,
+                      CSRF Protection, Encrypted Passwords, Impersonation Audit
 
 ================================================================================
-
 [ 2. STUDENT SIDE FEATURES (User Portal) ]
---------------------------------------------------------------------------------
+================================================================================
 1. Account & Security:
-   - Registration & Login System (Role-based: Student).
-   - Password reset option OTP email verification ke saath.
-   - Profile Date-Password feature (day-of-month specific secondary password).
+   - Registration & Login (role: Student) + Email OTP verification + resend OTP.
+   - Forgot password → OTP verify → reset flow.
+   - Profile update, change password, Action PIN.
+   - Date-Password vault (add / toggle / delete) — day-specific secondary password.
+   - Privacy: full profile data export (download file ya email bhejo) + export
+     history tracker (GDPR-style "My Data").
 
 2. Course Exploration & Enrollment:
-   - Public Home Page & Course Catalog (Search, Category & Difficulty Level filters).
-   - Single Course Page with Video Player (YouTube, Vimeo, ya direct MP4 Video upload).
-   - One-click Enroll aur Unenroll functionality.
+   - Marketing Home Page + Public Course Catalog (search, category, level filters).
+   - Single Course Page: YouTube / Vimeo / direct MP4 video player.
+   - One-click Enroll / Unenroll, Course Feedback & ratings.
+   - "My Courses" with real-time Progress Bar (0-100%), video auto-complete.
 
-3. Student Dashboard & Real-Time Progress:
-   - Dashboard par Total Enrolled Courses, Hours Learned, Completed Courses & Certificates count.
-   - My Courses page (`/my-courses`) par har course ka real-time Progress Bar (0% to 100%).
+3. Student Dashboard & Analytics:
+   - Total Enrolled Courses, Hours Learned, Completed Courses, Certificates count.
+   - "My Learning Path" Continue Learning cards, calendar & attendance view.
+   - Progress index with per-course breakdown.
 
 4. Assignments & Submissions:
-   - Course tasks/assignments dekhna, submission text aur File Upload (Max 10MB).
-   - Grade status check karna (Pending vs Graded) aur Admin ka feedback dekhna.
+   - Course tasks dekhna, submission text + file upload (max 10MB).
+   - Grade status (Pending vs Graded) + admin feedback.
 
-5. Certificate System:
-   - Jab course ke saare assignments graded ho jate hain -> 100% Progress unlock hoti hai.
-   - High-quality Landscape PDF Certificate Preview aur Direct Download option.
-   - Automated Certificate Congratulatory Email.
+5. Certificate System (v5 upgraded):
+   - Assignments graded ya video complete → 100% progress → certificate unlock.
+   - High-quality landscape PDF preview + direct download.
+   - Automated congratulatory email, resend-by-email support.
+   - "My Certificates" gallery + public Demo Certificates (view/download).
+   - Admin Certificates Hub: centralized list, stats (issued, unique students,
+     delivered/failed mails), live PDF preview, one-click send/resend mail.
 
-6. Support & Live Chat:
-   - Support Ticket raise karna (Help Center).
-   - Support staff ke sath Live Chat interaction.
+6. Exams (Campus) [NEW in v5]:
+   - College exams: take, answer, submit — instant auto-graded result.
+
+7. AI Assistant [NEW in v5]:
+   - Built-in AI Chat (/ai/chat) for instant doubt solving, course-aware help.
+
+8. Game Zone [NEW in v5]:
+   - Multiplayer game lobby + invite system (accept / decline).
+   - Real-time move polling, resign option, global leaderboard.
+
+9. Support & Live Chat:
+   - Help Center ticket raise karna, live chat with support staff
+     (poll-based), chat close, notification center with read-all.
 
 ================================================================================
+[ 3. CAMPUS / COLLEGE PANEL (Institution Control) ] [NEW in v5]
+================================================================================
+1. College Admin:
+   - College registration with logo, website, contact person, notes.
+   - Pending → Approved workflow (super admin approves).
+   - Campus Domains: custom domain mapping, active toggle, delete.
 
-[ 3. ADMIN & STAFF SIDE FEATURES (Admin Control Hub) ]
---------------------------------------------------------------------------------
+2. Campus Students:
+   - Manual add + bulk import, approve (OTP) / reject with reason.
+   - Status management, auto-approve-all mode, per-student course
+     enroll / unenroll.
+
+3. Exam Engine:
+   - Create exams + question bank, publish / unpublish.
+   - Attempts, answers, auto-graded results.
+   - One-time exam setup route (instant DB bootstrap).
+
+================================================================================
+[ 4. ADMIN & STAFF SIDE FEATURES (Admin Control Hub) ]
+================================================================================
 1. Multi-Department Panel Selection:
-   - Panel Switcher for Admin, Staff, aur Finance Departments.
+   - Panel switcher + department switch (verify department PIN).
+   - Admin, Staff, Finance — alag-alag isolated logins.
 
 2. Admin Dashboard & Metrics:
-   - Live system counts: Total Users, Active Courses, Pending Submissions, Sent Mails, Daily Activity.
+   - Live counts: users, active courses, pending submissions, sent mails,
+     daily activity. Analytics dashboard (growth, engagement).
 
-3. User Management (`/admin/users`):
-   - User Search, Role filter (Student, Instructor, Staff, Admin), Status filter.
-   - Bulk actions: Block, Unblock, Delete, Role change.
-   - User Detail drawer with full enrollment & activity history.
+3. User Management (/admin/users):
+   - Search, role & status filters, bulk actions (block, unblock, delete,
+     role change), user detail drawer (enrollment + activity history).
+   - Google Sheet link & user sync + sheet-link button.
+   - Master Export: full dataset download ya email me bhejo
+     (AdminMasterExportController) + data export tracker.
 
 4. Course & Assignment Management:
-   - Create, Edit, Delete Courses & Toggle Publish status.
-   - Video upload / Video link attachment support.
-   - Task creation (Points, Due Date) & Student Submission Grading System.
+   - CRUD courses, toggle publish, video upload/link, bulk courses, toggle.
+   - Task creation (points, due date) + submission grading system.
 
-5. Admin Certificates Hub (`/admin/certificates`) [NEW]:
-   - Sabhi issued certificates ki centralized list.
-   - Total Certificates Issued, Unique Students, Delivered Mails & Failed Mails stats.
-   - Admin student ka Certificate PDF live preview aur download kar sakta hai.
-   - One-click "Send / Resend Mail" button jisse student ko mail dobara chala jata hai.
+5. Enrollments Management:
+   - All enrollments with progress bars, manual enroll modal, unenroll,
+     100% students ke liye certificate badge + quick actions.
 
-6. Enrollments Management (`/admin/enrollments`):
-   - All student enrollments with real-time progress bar.
-   - Manual Student Enrollment modal & Unenroll action.
-   - 100% progress completed student ke liye Certificate badge & Quick action buttons.
+6. Announcements, Ads & Mail [v5 expanded]:
+   - Announcements CRUD + toggle on/off.
+   - Ad manager with enable/disable switch.
+   - Broadcast mail composer with custom CTA, mail logs,
+     notification auto-send engine, inbox with reply / mark-read.
 
-7. Mail Logs & Broadcast Mail:
-   - System mail logs (Welcome mail, OTP, Password changed, Certificate mail).
-   - Direct Broadcast Mail composer with custom CTA button.
+7. Monitoring & Power Tools [NEW in v5]:
+   - Activity logs with one-click clear.
+   - Impersonation: kisi bhi user ke roop me login (start/stop) —
+     full audit trail ke saath.
+   - Support console: reply, status, transfer; ticket queue management.
+   - Staff holiday manager; settings: maintenance mode toggle, update.
 
-8. Attendance & Staff Management (Main Admin & Staff Portal):
-   - Staff Work Logs & Attendance sheet (Clock-In / Clock-Out tracking).
-   - Finance Department integration for salary payments.
+8. Attendance & Staff Management:
+   - Staff work logs & attendance (clock-in / clock-out), holidays.
+   - Finance integration for salary payments.
 
-9. Live Chat & Support Ticket System:
-   - Student Support Tickets reply, status update, transfer.
-   - Admin Live Chat Console for real-time student query resolution.
+9. System Tools [NEW in v5]:
+   - /sys-status: DB tables, config, migrations, logs — live debugger.
+   - One-click buttons: Campus Table Setup, Exam System Setup,
+     Fix Campus+College (full backfill).
+   - DataExportTracker: konsa export chala, kab, kisne.
 
 ================================================================================
-Generated for: Learning Curve LMS Project
-File: PROJECT_FEATURES_SUMMARY.txt
+[ 5. STAFF PORTAL (Team Operations) ]
+================================================================================
+1. Attendance : Clock-in / clock-out + daily work logs, holiday calendar.
+2. Tasks       : Assigned tasks (view, update, submit), student submissions grading.
+3. Team Chat   : Send + poll based live team messaging.
+4. Student Chat: Accept, reply, close, transfer — real-time support.
+5. Tickets     : Reply, status update, transfer.
+6. Perks       : Game zone access + staff leaderboard, invites.
+
+================================================================================
+[ 6. FINANCE PANEL (FinanceAuth + FinanceController) ] [NEW in v5]
+================================================================================
+1. Transactions  : Income/expense ledger, mark-paid, status control.
+2. Client Payments: Client payment entry + payments mark-paid.
+3. Planning       : Budgets, expenses, scheduled payments (run / pause /
+                    toggle / delete).
+4. Banking        : Bank details update, transaction email receipts.
+
+================================================================================
+[ 7. TECHNICAL SUPPORT SYSTEM ] [NEW in v5]
+================================================================================
+1. Bug Reports   : Screenshot attach, page URL, browser, device type,
+                   priority (low/medium/high), status lifecycle.
+2. Resolution    : Engineer ko assign, admin notes, started/solved
+                   timestamps, update history log (technical_report_updates).
+
+================================================================================
+[ 8. SECURITY MATRIX ]
+--------------------------------------------------------------------------------
+• OTP verification : registration + campus student approval + password reset.
+• Action PIN      : admin sensitive actions se pehle extra PIN verify.
+• Role isolation  : har panel ka apna login (admin/staff/finance/college).
+• Impersonation   : audit trail activity logs me record.
+• Maintenance     : admin settings se instant platform freeze.
+
+================================================================================
+[ 9. DATABASE (Main Tables) ]
+--------------------------------------------------------------------------------
+users, courses, enrollments, tasks & submissions, certificates,
+announcements, ads, campus_domains, college_admins, campus_students,
+campus_enrollments, college_exams, college_exam_questions,
+college_exam_attempts, college_exam_answers, user_notifications,
+technical_reports, technical_report_updates, sessions, transactions,
+budgets, scheduled_payments, bank_details, activity_logs, mail_logs.
+
+================================================================================
+[ 10. KEY ROUTES QUICK MAP ]
+--------------------------------------------------------------------------------
+• Student : /courses, /my-courses, /certificate, /ai/chat, /gamezone/play,
+            /exams/take, /help, /profile
+• Admin   : /admin/users, /analytics, /export/master, /announcements,
+            /ads, /mail-compose, /activity-logs, /admin/settings,
+            /sys-status
+• Staff   : /staff, /clock-in, /team-chat, /tickets, /gamezone
+• Finance : /finance, /budgets, /scheduled-payments/run, /transactions
+• College : /college/students, /exams, /domains
+• Tech    : /tech-reports
+
+================================================================================
+Documentation (colorful, screenshots ke saath): public/docs/index.html
+Open: http://localhost/a/lj/learning_system/public/docs/
 ================================================================================

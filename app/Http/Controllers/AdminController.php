@@ -41,6 +41,20 @@ class AdminController extends Controller
                 'completed_courses' => DB::table('course_user')->where('progress', 100)->count(),
                 'mails_sent'        => MailLog::where('success', true)->count(),
                 'activity_today'    => ActivityLog::whereDate('created_at', today())->count(),
+                'college_students'  => (function () {
+                    try {
+                        return \App\Models\CampusStudent::count();
+                    } catch (\Throwable $e) {
+                        return 0;
+                    }
+                })(),
+                'colleges_count'    => (function () {
+                    try {
+                        return \App\Models\CollegeAdmin::count();
+                    } catch (\Throwable $e) {
+                        return 0;
+                    }
+                })(),
             ];
         });
         $recentUsers = Cache::remember('admin_recent_users', 60, fn() =>
@@ -93,7 +107,7 @@ class AdminController extends Controller
 
         foreach ($users as $u) {
             // Guard: cannot modify main admin
-            if ($u->email === 'admin@gmail.com') {
+            if ($u->isAdmin()) {
                 continue;
             }
 

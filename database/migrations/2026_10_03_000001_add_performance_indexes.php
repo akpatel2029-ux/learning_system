@@ -11,7 +11,7 @@ return new class extends Migration
      * Disable wrapping in a transaction — PostgreSQL aborts the entire
      * transaction on any error, which breaks subsequent hasTable() checks.
      */
-    public bool $withinTransaction = false;
+    public $withinTransaction = false;
     /**
      * Safely add index — driver-agnostic, skips if already exists.
      */

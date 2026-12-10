@@ -476,11 +476,32 @@ class AiChatController extends Controller
 
         if ($this->matches($q, 'hi|hello|hey|namaste')) {
             return $this->reply(
-                "Hi **{$name}**! Welcome to the Campus Portal — **{$college}**.\n\nI can help you with courses, exams, your learning progress, certificates, and profile settings.",
+                "Hi **{$name}**! I'm your **College Student AI Assistant** for **{$college}**.\n\nI can help you with your Digital College ID Card, upcoming & live exams, result inquiries, feedback, courses, and progress.",
                 [
-                    ['label' => 'My Dashboard',   'url' => route('campus.dashboard')],
-                    ['label' => 'Browse Courses',  'url' => route('campus.courses')],
+                    ['label' => 'College ID Card', 'url' => route('campus.id-card')],
                     ['label' => 'My Exams',        'url' => route('campus.exams')],
+                    ['label' => 'Result Inquiry',  'url' => route('campus.inquiries')],
+                    ['label' => 'Feedback',        'url' => route('campus.feedback')],
+                ]
+            );
+        }
+
+        if ($this->matches($q, 'id card|id-card|identity|qr|download id')) {
+            return $this->reply(
+                "**Digital College ID Card — {$college}**\n\n• View your official Digital College ID Card with QR verification, department, course, semester, and validity.\n• You can download it as a **PNG Image** or **PDF** anytime.",
+                [
+                    ['label' => 'View ID Card', 'url' => route('campus.id-card')],
+                    ['label' => 'Download PDF', 'url' => route('campus.id-card.pdf')],
+                ]
+            );
+        }
+
+        if ($this->matches($q, 'inquiry|recheck|recount|feedback|complaint')) {
+            return $this->reply(
+                "**Result Inquiries & Feedback**\n\n• Have a question about a published exam result? Submit a **Result Inquiry** and track your College Admin's response.\n• Want to share feedback? Use the **Feedback** page.",
+                [
+                    ['label' => 'Result Inquiries', 'url' => route('campus.inquiries')],
+                    ['label' => 'Submit Feedback',  'url' => route('campus.feedback')],
                 ]
             );
         }

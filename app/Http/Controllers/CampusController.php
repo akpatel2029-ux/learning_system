@@ -166,6 +166,7 @@ class CampusController extends Controller
             return back()->withErrors(['college_email' => 'Your application was rejected. Reason: ' . ($student->rejection_reason ?? 'Contact admin.')]);
         }
 
+        \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
         Auth::guard('campus')->login($student, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -175,10 +176,8 @@ class CampusController extends Controller
 
     public function logout(Request $request)
     {
-        Auth::guard('campus')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        return redirect()->route('campus.login');
+        \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
+        return redirect()->route('campus.login')->with('success', 'You have been logged out.');
     }
 
     // ── Dashboard ──────────────────────────────────────────────

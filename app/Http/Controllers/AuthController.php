@@ -49,6 +49,9 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
+        // Clear any residual session or other guard before authenticating
+        \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
+
         $remember = $request->boolean('remember');
         $authenticated = Auth::attempt($request->only('email', 'password'), $remember);
 
@@ -90,25 +93,15 @@ class AuthController extends Controller
                 return back()->withErrors(['email' => 'Your account has been blocked. Please contact admin.']);
             }
 
-            // Staff/Finance redirect to their own dashboards
-            if ($user->isStaff() && !$user->isAdmin()) {
-                // Pure staff (not admin) → Staff Portal only
-                session(['active_department' => 'staff']);
-                return redirect()->route('staff.dashboard')
-                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
-            }
-
-            if ($user->isFinance() && !$user->isAdmin()) {
-                // Pure finance (not admin) → Finance Portal only
-                session(['active_department' => 'finance']);
-                return redirect()->route('finance.dashboard')
-                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
-            }
-
-            // Admin/Staff/Finance → redirect to admin portal
+            // Privileged roles (Admin / Staff / Finance) must NOT use the Student login flow
             if ($user->hasAdminAccess()) {
-                return redirect()->route('admin.panel-select')
-                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
+                $portal = $user->isAdmin()
+                    ? 'Admin Portal (/admin/login)'
+                    : ($user->isStaff() ? 'Staff Portal (/staff/login)' : 'Finance Portal (/finance/login)');
+                \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
+                return back()->withErrors([
+                    'email' => "This account belongs to {$portal}. Please sign in from your dedicated portal.",
+                ])->onlyInput('email');
             }
 
             // Auto-notify: Login activity notification (once per day check via cache)
@@ -181,16 +174,19 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $hadAdminAccess = Auth::check() && Auth::user()->hasAdminAccess();
-        session()->forget('active_department');
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        // Admin/Staff/Finance should land on admin login, not student login
-        if ($hadAdminAccess) {
-            return redirect()->route('admin.login')->with('success', 'You have been logged out.');
+        $user = Auth::user();
+        $redirectRoute = 'login';
+        if ($user) {
+            if ($user->isAdmin()) {
+                $redirectRoute = 'admin.login';
+            } elseif ($user->isStaff()) {
+                $redirectRoute = 'staff.login';
+            } elseif ($user->isFinance()) {
+                $redirectRoute = 'finance.login';
+            }
         }
-        return redirect('/login');
+        \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
+        return redirect()->route($redirectRoute)->with('success', 'You have been logged out.');
     }
 
     public function dashboard()

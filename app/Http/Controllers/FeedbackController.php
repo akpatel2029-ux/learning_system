@@ -81,6 +81,89 @@ class FeedbackController extends Controller
 
         $courses = Course::orderBy('title')->pluck('title', 'id');
 
-        return view('admin.feedbacks.index', compact('feedbacks', 'stats', 'courses'));
+        $studentFeedbacks = collect();
+        try {
+            $sfQuery = \App\Models\StudentFeedback::with(['user', 'campusStudent'])->latest();
+            if ($request->filled('student_type')) {
+                $sfQuery->where('student_type', $request->student_type);
+            }
+            $studentFeedbacks = $sfQuery->take(50)->get();
+        } catch (\Throwable $e) {}
+
+        return view('admin.feedbacks.index', compact('feedbacks', 'stats', 'courses', 'studentFeedbacks'));
+    }
+
+    public function studentForm()
+    {
+        $user = Auth::user();
+        $myFeedbacks = \App\Models\StudentFeedback::where('user_id', $user->id)->latest()->get();
+        return view('feedback.student', compact('user', 'myFeedbacks'));
+    }
+
+    public function studentSubmit(Request $request)
+    {
+        $request->validate([
+            'category' => 'required|string|max:80',
+            'rating'   => 'required|integer|between:1,5',
+            'subject'  => 'required|string|max:200',
+            'message'  => 'required|string|max:2000',
+        ]);
+
+        \App\Models\StudentFeedback::create([
+            'user_id'      => Auth::id(),
+            'student_type' => 'normal',
+            'category'     => $request->category,
+            'rating'       => $request->rating,
+            'subject'      => $request->subject,
+            'message'      => $request->message,
+            'status'       => 'new',
+        ]);
+
+        return back()->with('success', 'Thank you! Your feedback has been submitted to Admin.');
+    }
+
+    public function campusForm()
+    {
+        $student = Auth::guard('campus')->user();
+        $myFeedbacks = \App\Models\StudentFeedback::where('campus_student_id', $student->id)->latest()->get();
+        return view('campus.feedback', compact('student', 'myFeedbacks'));
+    }
+
+    public function campusSubmit(Request $request)
+    {
+        $student = Auth::guard('campus')->user();
+        $request->validate([
+            'category' => 'required|string|max:80',
+            'rating'   => 'required|integer|between:1,5',
+            'subject'  => 'required|string|max:200',
+            'message'  => 'required|string|max:2000',
+        ]);
+
+        \App\Models\StudentFeedback::create([
+            'campus_student_id' => $student->id,
+            'student_type'      => 'college',
+            'category'          => $request->category,
+            'rating'            => $request->rating,
+            'subject'           => $request->subject,
+            'message'           => $request->message,
+            'status'            => 'new',
+        ]);
+
+        return back()->with('success', 'Thank you! Your feedback has been submitted to Admin.');
+    }
+
+    public function adminReplyStudentFeedback(Request $request, \App\Models\StudentFeedback $feedback)
+    {
+        $request->validate([
+            'status'      => 'required|in:new,reviewed,resolved',
+            'admin_reply' => 'nullable|string|max:2000',
+        ]);
+
+        $feedback->update([
+            'status'      => $request->status,
+            'admin_reply' => $request->admin_reply,
+        ]);
+
+        return back()->with('success', 'Student feedback updated.');
     }
 }

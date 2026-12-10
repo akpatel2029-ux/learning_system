@@ -224,6 +224,11 @@
             <i class="icon fa-solid fa-screwdriver-wrench"></i> Report Technical Issue
         </a>
 
+        <a href="{{ route('student.feedback') }}"
+           class="nav-link {{ request()->routeIs('student.feedback*') ? 'active' : '' }}">
+            <i class="icon fa-solid fa-comment-dots"></i> Feedback
+        </a>
+
         <a href="{{ route('help.index') }}"
            class="nav-link {{ request()->routeIs('help.*') || request()->routeIs('chat.*') ? 'active' : '' }}">
             <i class="icon fa-solid fa-headset"></i> Help & Support Center

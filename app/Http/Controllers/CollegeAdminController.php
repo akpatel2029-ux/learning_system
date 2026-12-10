@@ -63,6 +63,7 @@ class CollegeAdminController extends Controller
             return back()->withErrors(['email' => 'Your college account has been deactivated. Contact Learning Curve support.']);
         }
 
+        \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
         Auth::guard('college')->login($college, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -73,10 +74,8 @@ class CollegeAdminController extends Controller
     // ── Auth: Logout ───────────────────────────────────────────
     public function logout(Request $request)
     {
-        Auth::guard('college')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        return redirect()->route('college.login');
+        \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
+        return redirect()->route('college.login')->with('success', 'You have been logged out.');
     }
 
     // ── Auth: Register (College applies for access) ────────────
@@ -226,10 +225,16 @@ class CollegeAdminController extends Controller
         }
 
         $students    = $query->latest()->paginate(15)->withQueryString();
-        // departments from full allStudents() scope (no extra query needed if already filtered)
-        $departments = $college->allStudents()->distinct()->pluck('department')->filter()->sort();
+        // departments from full allStudents() scope + managed CollegeDepartment records
+        $studentDepts = $college->allStudents()->distinct()->pluck('department')->filter();
+        $managedDepts = collect();
+        try {
+            $managedDepts = \App\Models\CollegeDepartment::where('college_admin_id', $college->id)
+                ->where('is_active', true)->orderBy('name')->get();
+        } catch (\Throwable $e) {}
+        $departments = $studentDepts->merge($managedDepts->pluck('name'))->unique()->filter()->sort()->values();
 
-        return view('college.students', compact('college', 'students', 'departments'));
+        return view('college.students', compact('college', 'students', 'departments', 'managedDepts'));
     }
 
     // ── Students: Add Manually ─────────────────────────────────
@@ -242,7 +247,10 @@ class CollegeAdminController extends Controller
             'college_email' => 'required|email|unique:campus_students,college_email',
             'student_id'    => 'nullable|string|max:50',
             'department'    => 'nullable|string|max:100',
+            'course'        => 'nullable|string|max:150',
             'semester'      => 'nullable|string|max:20',
+            'academic_year' => 'nullable|string|max:40',
+            'valid_until'   => 'nullable|date',
             'phone'         => 'nullable|string|max:20',
             'password'      => 'required|min:6',
         ], [
@@ -255,9 +263,12 @@ class CollegeAdminController extends Controller
             'password'         => Hash::make($request->password),
             'college_name'     => $college->college_name,
             'college_admin_id' => $college->id,
-            'student_id'       => $request->student_id,
+            'student_id'       => $request->student_id ?: ('STU-' . strtoupper(substr(md5($request->college_email), 0, 6))),
             'department'       => $request->department,
+            'course'           => $request->course,
             'semester'         => $request->semester,
+            'academic_year'    => $request->academic_year ?: (now()->year . '-' . (now()->year + 1)),
+            'valid_until'      => $request->valid_until ?: now()->addYear()->toDateString(),
             'phone'            => $request->phone,
             'status'           => 'approved',
             'email_verified'   => true,
@@ -498,5 +509,70 @@ class CollegeAdminController extends Controller
         }
 
         return back()->with('success', 'College profile updated successfully.');
+    }
+
+    // ── Departments: Manage per college ────────────────────────
+    public function departments()
+    {
+        $college = Auth::guard('college')->user();
+        $departments = \App\Models\CollegeDepartment::where('college_admin_id', $college->id)
+            ->orderBy('name')->get();
+
+        $studentCounts = $college->allStudents()
+            ->selectRaw('department, COUNT(*) as cnt')
+            ->groupBy('department')
+            ->pluck('cnt', 'department');
+
+        return view('college.departments', compact('college', 'departments', 'studentCounts'));
+    }
+
+    public function storeDepartment(Request $request)
+    {
+        $college = Auth::guard('college')->user();
+        $request->validate([
+            'name'      => 'required|string|max:150',
+            'code'      => 'nullable|string|max:30',
+            'head_name' => 'nullable|string|max:150',
+        ]);
+
+        \App\Models\CollegeDepartment::create([
+            'college_admin_id' => $college->id,
+            'name'             => trim($request->name),
+            'code'             => $request->code ? strtoupper(trim($request->code)) : null,
+            'head_name'        => $request->head_name,
+            'is_active'        => true,
+        ]);
+
+        return back()->with('success', "Department \"{$request->name}\" added.");
+    }
+
+    public function updateDepartment(Request $request, \App\Models\CollegeDepartment $department)
+    {
+        $college = Auth::guard('college')->user();
+        abort_unless($department->college_admin_id === $college->id, 403);
+
+        $request->validate([
+            'name'      => 'required|string|max:150',
+            'code'      => 'nullable|string|max:30',
+            'head_name' => 'nullable|string|max:150',
+        ]);
+
+        $department->update([
+            'name'      => trim($request->name),
+            'code'      => $request->code ? strtoupper(trim($request->code)) : null,
+            'head_name' => $request->head_name,
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return back()->with('success', "Department \"{$department->name}\" updated.");
+    }
+
+    public function deleteDepartment(\App\Models\CollegeDepartment $department)
+    {
+        $college = Auth::guard('college')->user();
+        abort_unless($department->college_admin_id === $college->id, 403);
+        $department->delete();
+
+        return back()->with('success', 'Department deleted.');
     }
 }

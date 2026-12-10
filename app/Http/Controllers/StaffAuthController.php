@@ -30,12 +30,8 @@ class StaffAuthController extends Controller
             'password' => ['required'],
         ]);
 
-        // Logout any current session first (clean slate)
-        if (Auth::check()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
+        // Logout any current session across all guards first (clean slate)
+        \App\Helpers\SessionGuardHelper::prepareFreshLogin($request);
 
         $authenticated = Auth::attempt([
             'email'    => $request->email,
@@ -76,10 +72,7 @@ class StaffAuthController extends Controller
     /** Staff Logout */
     public function logout(Request $request)
     {
-        session()->forget('active_department');
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
         return redirect()->route('staff.login')
             ->with('success', 'You have been logged out of the Staff Portal.');
     }

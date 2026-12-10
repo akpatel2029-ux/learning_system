@@ -12,7 +12,8 @@ class CampusStudent extends Authenticatable
 
     protected $fillable = [
         'name', 'college_email', 'password', 'college_name', 'student_id',
-        'department', 'semester', 'phone', 'status', 'rejection_reason',
+        'department', 'course', 'semester', 'academic_year', 'valid_until',
+        'phone', 'photo', 'status', 'rejection_reason',
         'approved_at', 'approved_by', 'otp', 'otp_expires_at', 'email_verified',
         'college_admin_id',
     ];
@@ -26,6 +27,7 @@ class CampusStudent extends Authenticatable
             'email_verified' => 'boolean',
             'approved_at'    => 'datetime',
             'otp_expires_at' => 'datetime',
+            'valid_until'    => 'date',
         ];
     }
 

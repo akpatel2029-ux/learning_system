@@ -221,13 +221,13 @@
     const sendUrl = "{{ route('team-chat.send', ['user' => $activeUser->id]) }}";
     const pollUrl = "{{ route('team-chat.poll', ['user' => $activeUser->id]) }}";
     const csrfToken = "{{ csrf_token() }}";
-    let lastTs = 0;
+    let lastId = 0;
 
-    // Set initial lastTs
-    const bubbles = document.querySelectorAll('.msg-bubble');
-    if (bubbles.length > 0) {
-        lastTs = parseInt(bubbles[bubbles.length - 1].getAttribute('data-ts')) || 0;
-    }
+    // Set initial lastId
+    document.querySelectorAll('.msg-bubble[data-id]').forEach(b => {
+        const id = parseInt(b.getAttribute('data-id')) || 0;
+        if (id > lastId) lastId = id;
+    });
 
     function scrollToBottom() {
         const container = document.getElementById('messages-container');
@@ -303,8 +303,9 @@
                 if (el) {
                     el.classList.remove('opacity-80');
                     el.querySelector('.fa-clock').className = 'fa-solid fa-check-double text-[10px] text-emerald-200';
+                    el.setAttribute('data-id', data.message.id);
                     el.setAttribute('data-ts', data.message.ts);
-                    lastTs = Math.max(lastTs, data.message.ts);
+                    lastId = Math.max(lastId, parseInt(data.message.id) || 0);
                 }
             }
         } catch (err) {
@@ -318,7 +319,7 @@
 
     async function pollMessages() {
         try {
-            const res = await fetch(`${pollUrl}?since=${lastTs}`);
+            const res = await fetch(`${pollUrl}?after_id=${lastId}`);
             const data = await res.json();
             if (data.messages && data.messages.length > 0) {
                 const notice = document.getElementById('no-messages-notice');
@@ -326,7 +327,9 @@
 
                 const container = document.getElementById('messages-container');
                 data.messages.forEach(m => {
-                    lastTs = Math.max(lastTs, m.ts);
+                    lastId = Math.max(lastId, parseInt(m.id) || 0);
+                    if (container.querySelector(`.msg-bubble[data-id="${m.id}"]`)) return;
+                    if (m.is_me) return;
                     const html = `
                         <div class="flex flex-col items-start msg-bubble" data-id="${m.id}" data-ts="${m.ts}">
                             <div class="max-w-md lg:max-w-xl rounded-2xl p-3.5 shadow-lg text-xs leading-relaxed bg-slate-800 border border-slate-700/80 text-slate-100 rounded-tl-none">

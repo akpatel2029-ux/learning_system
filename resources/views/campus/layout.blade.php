@@ -104,6 +104,15 @@ html.dark .inp{background:#0f2318;border-color:#1a3a28;color:#e2e8f0;}
             <span class="ml-auto text-[8px] font-black bg-rose-500 text-white px-1.5 py-0.5 rounded-full animate-pulse">LIVE</span>
             @endif
         </a>
+        <a href="{{ route('campus.id-card') }}" class="nav-link {{ request()->routeIs('campus.id-card*') ? 'active' : '' }}">
+            <i class="fa-solid fa-id-card w-4 text-center"></i> College ID Card
+        </a>
+        <a href="{{ route('campus.inquiries') }}" class="nav-link {{ request()->routeIs('campus.inquiries*') ? 'active' : '' }}">
+            <i class="fa-solid fa-circle-question w-4 text-center"></i> Result Inquiries
+        </a>
+        <a href="{{ route('campus.feedback') }}" class="nav-link {{ request()->routeIs('campus.feedback*') ? 'active' : '' }}">
+            <i class="fa-solid fa-comment-dots w-4 text-center"></i> Feedback
+        </a>
         <a href="{{ route('campus.profile') }}" class="nav-link {{ request()->routeIs('campus.profile') ? 'active' : '' }}">
             <i class="fa-solid fa-user-gear w-4 text-center"></i> Profile
         </a>

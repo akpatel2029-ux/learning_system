@@ -169,6 +169,12 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
     <button onclick="fModal('exportModal')" class="nav-link">
       <i class="fa-solid fa-file-export w-4 text-center text-violet-500"></i> Export Report
     </button>
+    <a href="{{ route('finance.id-card') }}" class="nav-link">
+      <i class="fa-solid fa-id-card w-4 text-center text-amber-500"></i> My Digital ID Card
+    </a>
+    <a href="{{ route('collaboration.index') }}" class="nav-link">
+      <i class="fa-solid fa-people-group w-4 text-center text-emerald-500"></i> Team Collaboration
+    </a>
     <a href="{{ route('admin.switch-department') }}" class="nav-link">
       <i class="fa-solid fa-arrows-rotate w-4 text-center text-slate-500"></i> Switch Dept
     </a>

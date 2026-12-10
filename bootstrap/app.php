@@ -24,7 +24,56 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff'      => \App\Http\Middleware\StaffMiddleware::class,
             'campus'     => \App\Http\Middleware\CampusMiddleware::class,
             'college'    => \App\Http\Middleware\CollegeMiddleware::class,
+            'student'    => \App\Http\Middleware\StudentMiddleware::class,
+            'nocache'    => \App\Http\Middleware\PreventBackHistory::class,
         ]);
+
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
+            if ($request->is('finance') || $request->is('finance/*')) {
+                return route('finance.login');
+            }
+            if ($request->is('staff-portal') || $request->is('staff-portal/*')) {
+                return route('staff.login');
+            }
+            if ($request->is('admin') || $request->is('admin/*')) {
+                return route('admin.login');
+            }
+            if ($request->is('campus') || $request->is('campus/*')) {
+                return route('campus.login');
+            }
+            if ($request->is('college') || $request->is('college/*')) {
+                return route('college.login');
+            }
+            return route('login');
+        });
+
+        $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
+            if (\Illuminate\Support\Facades\Auth::guard('campus')->check()) {
+                return route('campus.dashboard');
+            }
+            if (\Illuminate\Support\Facades\Auth::guard('college')->check()) {
+                return route('college.dashboard');
+            }
+            $user = \Illuminate\Support\Facades\Auth::user();
+            if ($user) {
+                if ($user->isAdmin()) {
+                    return session('active_department') === 'admin'
+                        ? route('admin.dashboard')
+                        : route('admin.panel-select');
+                }
+                if ($user->isStaff()) {
+                    return session('active_department') === 'staff'
+                        ? route('staff.dashboard')
+                        : route('staff.login');
+                }
+                if ($user->isFinance()) {
+                    return session('active_department') === 'finance'
+                        ? route('finance.dashboard')
+                        : route('finance.login');
+                }
+            }
+            return route('dashboard');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

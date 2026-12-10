@@ -145,5 +145,59 @@
     </div>
     @endif
 
+    {{-- General & College Student Feedbacks --}}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">Student & College Student Feedback</h3>
+                <p class="text-xs text-slate-500">Submitted directly by Normal Students and College Students</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+                <a href="{{ route('admin.feedbacks') }}" class="px-3 py-1.5 rounded-lg border font-bold {{ !request('student_type') ? 'bg-slate-900 text-white' : 'text-slate-600' }}">All</a>
+                <a href="{{ route('admin.feedbacks', ['student_type' => 'normal']) }}" class="px-3 py-1.5 rounded-lg border font-bold {{ request('student_type')==='normal' ? 'bg-slate-900 text-white' : 'text-slate-600' }}">Normal Students</a>
+                <a href="{{ route('admin.feedbacks', ['student_type' => 'college']) }}" class="px-3 py-1.5 rounded-lg border font-bold {{ request('student_type')==='college' ? 'bg-slate-900 text-white' : 'text-slate-600' }}">College Students</a>
+            </div>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+            @forelse($studentFeedbacks ?? [] as $sfb)
+            <div class="p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="font-extrabold text-sm text-slate-900">{{ $sfb->subject }}</span>
+                        <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $sfb->student_type==='college' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700' }}">
+                            {{ $sfb->student_type === 'college' ? 'College Student' : 'Normal Student' }}
+                        </span>
+                        <span class="ml-2 text-xs text-amber-500 font-bold">{{ str_repeat('★', (int)$sfb->rating) }}</span>
+                    </div>
+                    <span class="text-xs text-slate-400">
+                        {{ $sfb->student_type === 'college' ? ($sfb->campusStudent?->name ?? 'College Student') : ($sfb->user?->name ?? 'Student') }}
+                        &bull; {{ $sfb->created_at->format('d M Y') }}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-600 mt-2">{{ $sfb->message }}</p>
+                <form method="POST" action="{{ route('admin.student-feedbacks.reply', $sfb) }}" class="mt-3 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+                    @csrf
+                    <div>
+                        <select name="status" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
+                            <option value="new" {{ $sfb->status==='new'?'selected':'' }}>New</option>
+                            <option value="reviewed" {{ $sfb->status==='reviewed'?'selected':'' }}>Reviewed</option>
+                            <option value="resolved" {{ $sfb->status==='resolved'?'selected':'' }}>Resolved</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <input type="text" name="admin_reply" value="{{ $sfb->admin_reply }}" placeholder="Reply to student..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-bold">Save Reply</button>
+                    </div>
+                </form>
+            </div>
+            @empty
+            <div class="p-8 text-center text-slate-400 text-sm">No direct student feedback submitted yet.</div>
+            @endforelse
+        </div>
+    </div>
+
 </div>
 @endsection
