@@ -93,15 +93,11 @@ class AuthController extends Controller
                 return back()->withErrors(['email' => 'Your account has been blocked. Please contact admin.']);
             }
 
-            // Privileged roles (Admin / Staff / Finance) must NOT use the Student login flow
+            // Privileged roles (Admin / Staff / Finance) — redirect to panel-select directly
             if ($user->hasAdminAccess()) {
-                $portal = $user->isAdmin()
-                    ? 'Admin Portal (/admin/login)'
-                    : ($user->isStaff() ? 'Staff Portal (/staff/login)' : 'Finance Portal (/finance/login)');
-                \App\Helpers\SessionGuardHelper::logoutAllGuards($request);
-                return back()->withErrors([
-                    'email' => "This account belongs to {$portal}. Please sign in from your dedicated portal.",
-                ])->onlyInput('email');
+                session(['active_department' => $user->isAdmin() ? 'admin' : ($user->isStaff() ? 'staff' : 'finance')]);
+                return redirect()->route('admin.panel-select')
+                    ->with('welcome', 'Welcome back, ' . $user->name . '! 👋');
             }
 
             // Auto-notify: Login activity notification (once per day check via cache)

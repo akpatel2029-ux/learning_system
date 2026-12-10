@@ -10,3 +10,7 @@ Local files scanned: 473
 Changed/new files to push: 13
 
   BLOB FAILED: cleanup.php -> {"message":"Repository rule violations found\n\nSecret detected in content\n\n","metadata":{"secret_scanning":{"bypass_placeholders":[{"placeholder_id":"3NHAkOmsdakrONcAYOIEsgq5gYw","token_type":"GITH
+Blobs created: 12
+Tree chunk 1 OK: 55d9761d80a6d367c86f79f7ebd7d46f34242234
+Commit created: 5ddb7522d9e8bc931922e1a85c9379331ae33e81
+REF UPDATE FAILED: {"message":"Update is not a fast forward","documentation_url":"https:\/\/docs.github.com\/rest\/git\/refs#update-a-reference","status":"422"}
