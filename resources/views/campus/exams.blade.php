@@ -22,6 +22,32 @@
         <i class="fa-solid fa-clipboard-list text-5xl text-slate-200 dark:text-slate-700 mb-4 block"></i>
         <p class="font-bold text-slate-600 dark:text-slate-300 text-sm">No exams scheduled yet</p>
         <p class="text-slate-400 text-xs mt-1">Your college hasn't created any exams yet. Check back soon.</p>
+        @if(!$student->college_admin_id && !$student->college_name)
+        <div class="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold inline-block">
+            ⚠️ Your college is not linked. Please contact admin to link your account.
+        </div>
+        @elseif(!$student->college_admin_id)
+        <div class="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold inline-block">
+            ⚠️ College "{{ $student->college_name }}" not matched. Contact admin to link your college account.
+        </div>
+        @endif
+        {{-- Debug info (visible to student, helps diagnosis) --}}
+        @php
+            try {
+                $allColleges = \App\Models\CollegeAdmin::select('id','college_name')->get();
+                $totalExams  = \App\Models\CollegeExam::count();
+            } catch(\Throwable $e) { $allColleges = collect(); $totalExams = 0; }
+        @endphp
+        @if($totalExams > 0 && !$student->college_admin_id)
+        <div class="mt-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs text-left max-w-sm mx-auto">
+            <p class="font-bold mb-1">📋 Available colleges ({{ $allColleges->count() }}):</p>
+            @foreach($allColleges as $col)
+            <p class="text-[10px]">• {{ $col->college_name }} (ID: {{ $col->id }})</p>
+            @endforeach
+            <p class="mt-2 font-bold">Your college_name: "{{ $student->college_name ?? 'NOT SET' }}"</p>
+            <p class="font-bold">Your college_admin_id: {{ $student->college_admin_id ?? 'NOT SET' }}</p>
+        </div>
+        @endif
     </div>
     @else
 

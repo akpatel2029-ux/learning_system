@@ -21,15 +21,45 @@ class CampusExamController extends Controller
     {
         $student = $this->student();
 
-        // Resolve college_admin_id — direct or via college_name lookup
+        // Resolve college_admin_id — direct or via college_name lookup (exact + partial)
         $collegeAdminId = $student->college_admin_id;
         if (!$collegeAdminId && $student->college_name) {
             try {
+                // 1. Exact case-insensitive match
                 $admin = \App\Models\CollegeAdmin::whereRaw('LOWER(TRIM(college_name)) = LOWER(TRIM(?))', [$student->college_name])->first();
+
+                // 2. Partial match — if exact fails
+                if (!$admin) {
+                    $admin = \App\Models\CollegeAdmin::where('college_name', 'ILIKE', '%' . trim($student->college_name) . '%')->first();
+                }
+
+                // 3. Only one college exists — auto-link
+                if (!$admin) {
+                    $count = \App\Models\CollegeAdmin::count();
+                    if ($count === 1) {
+                        $admin = \App\Models\CollegeAdmin::first();
+                    }
+                }
+
                 $collegeAdminId = $admin?->id;
                 // Backfill so future queries are fast
                 if ($collegeAdminId) {
-                    $student->update(['college_admin_id' => $collegeAdminId]);
+                    try { $student->update(['college_admin_id' => $collegeAdminId]); } catch (\Throwable $e) {}
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        // Also try: if student has no college_name but has college_admin_id via another lookup
+        if (!$collegeAdminId) {
+            try {
+                // Last resort — link to only college if there's just one
+                $count = \App\Models\CollegeAdmin::count();
+                if ($count === 1) {
+                    $admin = \App\Models\CollegeAdmin::first();
+                    $collegeAdminId = $admin?->id;
+                    if ($collegeAdminId) {
+                        try { $student->update(['college_admin_id' => $collegeAdminId]); } catch (\Throwable $e) {}
+                    }
                 }
             } catch (\Throwable $e) {}
         }
