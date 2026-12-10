@@ -41,8 +41,12 @@
     {{-- Code Structure (Frontend & Backend) --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-layer-group text-emerald-600"></i> Website Code Structure
+            <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center justify-between gap-2">
+                <span><i class="fa-solid fa-layer-group text-emerald-600"></i> Website Code Structure</span>
+                <a href="{{ Auth::user()->isAdmin() ? route('admin.live-code') : route('staff.live-code') }}"
+                   class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                    <i class="fa-solid fa-code mr-1"></i> Open Live Code
+                </a>
             </h3>
             <div class="grid grid-cols-3 gap-3 text-center">
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">

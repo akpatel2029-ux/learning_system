@@ -266,4 +266,65 @@ class AdminSystemController extends Controller
         }
         return $count;
     }
+
+    // ── Live Website Code Explorer (Technical Team & Main Admin) ────────
+    public function liveCode(Request $request)
+    {
+        $allowedRoots = [
+            'app'                 => app_path(),
+            'routes'              => base_path('routes'),
+            'resources/views'     => resource_path('views'),
+            'database/migrations' => database_path('migrations'),
+            'config'              => config_path(),
+        ];
+
+        $files = [];
+        foreach ($allowedRoots as $prefix => $dir) {
+            if (!is_dir($dir)) continue;
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) {
+                if (!$file->isFile()) continue;
+                $ext = strtolower($file->getExtension());
+                if (!in_array($ext, ['php', 'js', 'css', 'json', 'md'])) continue;
+                $rel = str_replace('\\', '/', $prefix . '/' . ltrim(substr($file->getPathname(), strlen($dir)), '\\/'));
+                $files[] = [
+                    'path' => $rel,
+                    'size' => $file->getSize(),
+                    'ext'  => $ext,
+                ];
+            }
+        }
+        usort($files, fn($a, $b) => strcmp($a['path'], $b['path']));
+
+        $selectedPath = $request->input('file', 'routes/web.php');
+        $fileContent  = '';
+        $fileMeta     = null;
+
+        $baseReal = realpath(base_path());
+        $candidate = realpath(base_path($selectedPath));
+
+        $isAllowed = false;
+        if ($candidate && $baseReal && str_starts_with($candidate, $baseReal) && is_file($candidate)) {
+            $norm = str_replace('\\', '/', ltrim(substr($candidate, strlen($baseReal)), '\\/'));
+            foreach (array_keys($allowedRoots) as $prefix) {
+                if (str_starts_with($norm, $prefix . '/')) {
+                    $isAllowed = true;
+                    $selectedPath = $norm;
+                    break;
+                }
+            }
+        }
+
+        if ($isAllowed) {
+            $raw = @file_get_contents($candidate);
+            $fileContent = $raw !== false ? $raw : 'Unable to read file.';
+            $fileMeta = [
+                'size'     => filesize($candidate),
+                'modified' => date('d M Y, h:i A', filemtime($candidate)),
+                'lines'    => substr_count($fileContent, "\n") + 1,
+            ];
+        }
+
+        return view('admin.tech-dashboard.live-code', compact('files', 'selectedPath', 'fileContent', 'fileMeta'));
+    }
 }

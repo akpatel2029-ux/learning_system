@@ -21,9 +21,14 @@
                 <p class="text-xs text-slate-300 mt-0.5">3 Full Stack Developers building, maintaining &amp; scaling the platform</p>
             </div>
         </div>
-        <a href="{{ route('admin.tech-dashboard') }}" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition inline-flex items-center gap-2 self-start md:self-auto">
-            <i class="fa-solid fa-microchip"></i> Open Technical Dashboard
-        </a>
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            <a href="{{ route('admin.live-code') }}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-code"></i> View Live Website Code
+            </a>
+            <a href="{{ route('admin.tech-dashboard') }}" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-microchip"></i> Open Technical Dashboard
+            </a>
+        </div>
     </div>
 
     {{-- 3 Developer Digital ID Cards --}}

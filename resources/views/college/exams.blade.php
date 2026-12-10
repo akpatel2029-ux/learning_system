@@ -103,11 +103,24 @@
                     </form>
                     @endif
                     @if($exam->status === 'scheduled')
+                    <form method="POST" action="{{ route('college.exams.start', $exam) }}" onsubmit="return confirm('Make this exam LIVE right now?')">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            <i class="fa-solid fa-play text-[10px]"></i> Start Now
+                        </button>
+                    </form>
                     <form method="POST" action="{{ route('college.exams.delete', $exam) }}" onsubmit="return confirm('Delete this exam?')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">
                             <i class="fa-solid fa-trash text-[10px]"></i>
+                        </button>
+                    </form>
+                    @elseif($exam->status === 'live')
+                    <form method="POST" action="{{ route('college.exams.close', $exam) }}" onsubmit="return confirm('Close this live exam now?')">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+                            <i class="fa-solid fa-stop text-[10px]"></i> Close Exam
                         </button>
                     </form>
                     @endif

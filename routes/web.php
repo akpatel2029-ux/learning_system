@@ -960,6 +960,7 @@ Route::middleware(['auth', 'admin', 'nocache'])->prefix('admin')->name('admin.')
         Route::get('/website-data',   [\App\Http\Controllers\AdminSystemController::class, 'websiteData'])->name('website-data');
         Route::get('/tech-team',      [\App\Http\Controllers\AdminSystemController::class, 'technicalTeam'])->name('tech-team');
         Route::get('/tech-dashboard', [\App\Http\Controllers\AdminSystemController::class, 'techDashboard'])->name('tech-dashboard');
+        Route::get('/live-code',      [\App\Http\Controllers\AdminSystemController::class, 'liveCode'])->name('live-code');
     });
 
     // Impersonation — Start (admin only, requires admin department session)
@@ -1029,6 +1030,7 @@ Route::middleware(['auth', 'staff', 'nocache'])->prefix('staff-portal')->name('s
     Route::post('/tech-reports/{report}/assign', [\App\Http\Controllers\AdminTechnicalController::class, 'assign'])->name('tech.assign');
     Route::post('/tech-reports/{report}/note',   [\App\Http\Controllers\AdminTechnicalController::class, 'note'])->name('tech.note');
     Route::get('/tech-dashboard',                [\App\Http\Controllers\AdminSystemController::class, 'techDashboard'])->name('tech-dashboard');
+    Route::get('/live-code',                     [\App\Http\Controllers\AdminSystemController::class, 'liveCode'])->name('live-code');
 });
 
 // ── Finance Department ────────────────────────────────────────────────────────
@@ -1321,6 +1323,8 @@ Route::prefix('college')->name('college.')->middleware(['college', 'nocache'])->
     Route::post('/exams',                                       [\App\Http\Controllers\CollegeExamController::class, 'store'])->name('exams.store');
     Route::get('/exams/{exam}',                                 [\App\Http\Controllers\CollegeExamController::class, 'show'])->name('exams.show');
     Route::post('/exams/{exam}/publish-results',                [\App\Http\Controllers\CollegeExamController::class, 'publishResults'])->name('exams.publish');
+    Route::post('/exams/{exam}/start-now',                      [\App\Http\Controllers\CollegeExamController::class, 'startNow'])->name('exams.start');
+    Route::post('/exams/{exam}/close-now',                      [\App\Http\Controllers\CollegeExamController::class, 'closeNow'])->name('exams.close');
     Route::delete('/exams/{exam}',                              [\App\Http\Controllers\CollegeExamController::class, 'destroy'])->name('exams.delete');
 
     // College Departments
