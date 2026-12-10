@@ -12,8 +12,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Main Admin user — temporary password 'admin123'
-        User::updateOrCreate(['email' => 'admin@learningcurve.com'], [
+        // 1. admin@gmail.com / admin -> 4-screen Admin Panel Select
+        User::updateOrCreate(['email' => 'admin@gmail.com'], [
+            'name'        => 'Admin',
+            'password'    => Hash::make('admin'),
+            'role'        => 'admin',
+            'position'    => 'System Administrator',
+            'department'  => 'Administration',
+            'employee_id' => 'LC-ADM-000',
+        ]);
+
+        // 2. adminweb@gmail.com / admin123 -> Main Admin Panel directly
+        User::updateOrCreate(['email' => 'adminweb@gmail.com'], [
             'name'        => 'Main Admin',
             'password'    => Hash::make('admin123'),
             'role'        => 'admin',
@@ -22,8 +32,8 @@ class DatabaseSeeder extends Seeder
             'employee_id' => 'LC-ADM-001',
         ]);
 
-        // Finance Team user — temporary credentials admin@gmail.com / admin
-        User::updateOrCreate(['email' => 'admin@gmail.com'], [
+        // 3. admin@fi.com / admin -> Finance Department directly
+        User::updateOrCreate(['email' => 'admin@fi.com'], [
             'name'        => 'Finance Team',
             'password'    => Hash::make('admin'),
             'role'        => 'finance',

@@ -29,59 +29,54 @@ return new class extends Migration
                 });
             }
 
-            // Ensure Main Admin exists with temporary password 'admin123'
-            $mainAdminEmail = 'admin@learningcurve.com';
-            $mainAdmin = DB::table('users')->where('email', $mainAdminEmail)->first();
-            if ($mainAdmin) {
-                DB::table('users')->where('email', $mainAdminEmail)->update([
-                    'role'       => 'admin',
-                    'password'   => Hash::make('admin123'),
-                    'is_blocked' => false,
-                    'updated_at' => now(),
-                ]);
-            } else {
-                DB::table('users')->insert([
-                    'name'        => 'Main Admin',
-                    'email'       => $mainAdminEmail,
-                    'password'    => Hash::make('admin123'),
-                    'role'        => 'admin',
-                    'is_blocked'  => false,
-                    'position'    => 'Main Administrator',
-                    'department'  => 'Administration',
-                    'employee_id' => 'LC-ADM-001',
-                    'created_at'  => now(),
-                    'updated_at'  => now(),
-                ]);
-            }
+            // 1. admin@gmail.com / admin -> opens 4-screen Admin Panel Select
+            $this->upsertUser('admin@gmail.com', [
+                'name'        => 'Admin',
+                'password'    => Hash::make('admin'),
+                'role'        => 'admin',
+                'is_blocked'  => false,
+                'position'    => 'System Administrator',
+                'department'  => 'Administration',
+                'employee_id' => 'LC-ADM-000',
+            ]);
 
-            // Ensure Finance Team temporary credentials (admin@gmail.com / admin)
-            $financeEmail = 'admin@gmail.com';
-            $financeUser = DB::table('users')->where('email', $financeEmail)->first();
-            if ($financeUser) {
-                DB::table('users')->where('email', $financeEmail)->update([
-                    'name'        => 'Finance Team',
-                    'role'        => 'finance',
-                    'password'    => Hash::make('admin'),
-                    'is_blocked'  => false,
-                    'position'    => 'Finance Officer',
-                    'department'  => 'Finance & Accounts',
-                    'employee_id' => $financeUser->employee_id ?? 'LC-FIN-001',
-                    'updated_at'  => now(),
-                ]);
-            } else {
-                DB::table('users')->insert([
-                    'name'        => 'Finance Team',
-                    'email'       => $financeEmail,
-                    'password'    => Hash::make('admin'),
-                    'role'        => 'finance',
-                    'is_blocked'  => false,
-                    'position'    => 'Finance Officer',
-                    'department'  => 'Finance & Accounts',
-                    'employee_id' => 'LC-FIN-001',
-                    'created_at'  => now(),
-                    'updated_at'  => now(),
-                ]);
-            }
+            // 2. adminweb@gmail.com / admin123 -> opens Main Admin Panel directly
+            $this->upsertUser('adminweb@gmail.com', [
+                'name'        => 'Main Admin',
+                'password'    => Hash::make('admin123'),
+                'role'        => 'admin',
+                'is_blocked'  => false,
+                'position'    => 'Main Administrator',
+                'department'  => 'Administration',
+                'employee_id' => 'LC-ADM-001',
+            ]);
+
+            // 3. admin@fi.com / admin -> opens Finance Department directly
+            $this->upsertUser('admin@fi.com', [
+                'name'        => 'Finance Team',
+                'password'    => Hash::make('admin'),
+                'role'        => 'finance',
+                'is_blocked'  => false,
+                'position'    => 'Finance Officer',
+                'department'  => 'Finance & Accounts',
+                'employee_id' => 'LC-FIN-001',
+            ]);
+        }
+    }
+
+    private function upsertUser(string $email, array $attrs): void
+    {
+        $exists = DB::table('users')->where('email', $email)->first();
+        if ($exists) {
+            DB::table('users')->where('email', $email)->update(array_merge($attrs, [
+                'updated_at' => now(),
+            ]));
+        } else {
+            DB::table('users')->insert(array_merge($attrs, [
+                'email'      => $email,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]));
         }
     }
 

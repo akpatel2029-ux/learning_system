@@ -76,6 +76,10 @@ class AdminAuthController extends Controller
 
             if ($user->isAdmin()) {
                 session(['active_department' => 'admin']);
+                if (strtolower($user->email) === 'adminweb@gmail.com') {
+                    return redirect()->route('admin.dashboard')
+                        ->with('welcome', 'Welcome back, ' . $user->name . '!');
+                }
                 return redirect()->route('admin.panel-select')
                     ->with('welcome', 'Welcome back, ' . $user->name . '!');
             }
