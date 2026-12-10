@@ -108,6 +108,54 @@ Route::get('/sys-status', function () {
     return response($html, 200)->header('Content-Type', 'text/html');
 })->name('sys.status');
 
+// ── Force reset admin@gmail.com password & role ──────────────────────────────
+Route::get('/reset-admin-now', function () {
+    $db  = \Illuminate\Support\Facades\DB::connection();
+    $log = [];
+    $email = 'admin@gmail.com';
+
+    $user = $db->table('users')->where('email', $email)->first();
+    if ($user) {
+        $db->table('users')->where('email', $email)->update([
+            'name'        => 'Admin',
+            'role'        => 'admin',
+            'password'    => \Illuminate\Support\Facades\Hash::make('Admin@123'),
+            'is_blocked'  => false,
+            'deleted_at'  => null,
+            'updated_at'  => now(),
+        ]);
+        $log[] = "✅ UPDATED: admin@gmail.com | role=admin | password=Admin@123";
+    } else {
+        $db->table('users')->insert([
+            'name'       => 'Admin',
+            'email'      => $email,
+            'password'   => \Illuminate\Support\Facades\Hash::make('Admin@123'),
+            'role'       => 'admin',
+            'is_blocked' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $log[] = "✅ CREATED: admin@gmail.com | role=admin | password=Admin@123";
+    }
+
+    // Show current admin users
+    $admins = $db->table('users')->whereIn('role',['admin','staff','finance'])->get(['id','name','email','role','is_blocked']);
+    $rows = '';
+    foreach ($admins as $a) {
+        $b = $a->is_blocked ? '<b style="color:#f87171">BLOCKED</b>' : '<span style="color:#34d399">active</span>';
+        $rows .= "<tr><td>{$a->id}</td><td>{$a->name}</td><td><b>{$a->email}</b></td><td><b>{$a->role}</b></td><td>$b</td></tr>";
+    }
+
+    $html = '<html><head><meta charset=UTF-8><style>body{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:28px;line-height:2}h2{color:#34d399}.ok{color:#34d399}.btn{display:inline-block;padding:12px 22px;background:#059669;color:#fff;border-radius:10px;text-decoration:none;font-weight:bold;margin:6px}table{border-collapse:collapse;width:100%;margin-top:14px}td,th{border:1px solid #334155;padding:10px 16px;text-align:left}</style></head><body>';
+    $html .= '<h2>🔧 Admin Password Reset</h2>';
+    foreach ($log as $l) $html .= "<p class='ok'>" . htmlspecialchars($l) . "</p>";
+    $html .= '<p style="color:#fbbf24;font-size:13px;">⚠️ Login with: <b>admin@gmail.com</b> / <b>Admin@123</b></p>';
+    $html .= "<h2>All Admin-Access Users</h2><table><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr>$rows</table>";
+    $html .= '<p style="margin-top:24px"><a class="btn" href="/login">🔐 Login Now</a><a class="btn" href="/admin/login" style="background:#4f46e5">👑 Admin Login</a><a class="btn" href="/sys-status" style="background:#374151">📊 Status</a></p>';
+    $html .= '</body></html>';
+    return response($html)->header('Content-Type', 'text/html');
+})->name('reset.admin.now');
+
 // ── One-time campus table setup (bypasses artisan migrate) ───────────────────
 Route::get('/run-campus-setup', function () {
     $log = [];
