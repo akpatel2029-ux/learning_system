@@ -247,6 +247,29 @@
         </div>
     </div>
 
+    {{-- Danger Zone: Self-Delete Account (30-Day Restore Window) --}}
+    @if($user->isStudent())
+    <div class="bg-white rounded-3xl border border-rose-200 shadow-sm p-6">
+        <h3 class="font-extrabold text-rose-700 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation"></i> Delete Account
+        </h3>
+        <p class="text-xs text-slate-600 mt-1">
+            You can delete your account anytime. After deletion, you have <strong>30 days</strong> to restore your account by logging back in. After 30 days, all your data will be permanently deleted.
+        </p>
+        @error('delete_password')
+            <p class="text-xs text-rose-600 font-bold mt-2">{{ $message }}</p>
+        @enderror
+        <form method="POST" action="{{ route('account.delete.web') }}" class="mt-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center" onsubmit="return confirm('Delete your account? You can restore it within 30 days by logging in again.')">
+            @csrf
+            <input type="password" name="password" required placeholder="Confirm your password..."
+                class="px-3.5 py-2 rounded-xl border border-rose-200 text-xs outline-none focus:border-rose-500">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                Delete My Account
+            </button>
+        </form>
+    </div>
+    @endif
+
 </div>
 @endsection
 

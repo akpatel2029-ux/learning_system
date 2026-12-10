@@ -1,5 +1,4 @@
 @extends('campus.layout')
-@extends('campus.layout')
 @section('title','My Exams')
 @section('page-title','College Exams')
 
@@ -25,6 +24,32 @@
         <p class="text-slate-400 text-xs mt-1">Your college hasn't created any exams yet. Check back soon.</p>
     </div>
     @else
+
+    {{-- Exam Summary Counters --}}
+    @php
+        $upcomingCount  = $exams->where('status', 'scheduled')->count();
+        $liveCount      = $exams->where('status', 'live')->count();
+        $attendedCount  = $myAttempts->where('status', 'submitted')->count();
+        $publishedCount = $exams->where('status', 'results_published')->count();
+    @endphp
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass-card p-4">
+            <div class="text-[10px] font-bold uppercase text-amber-600">Upcoming Exams</div>
+            <div class="text-2xl font-black text-slate-900 dark:text-white mt-1">{{ $upcomingCount }}</div>
+        </div>
+        <div class="glass-card p-4">
+            <div class="text-[10px] font-bold uppercase text-emerald-600">Live Now</div>
+            <div class="text-2xl font-black text-emerald-600 mt-1">{{ $liveCount }}</div>
+        </div>
+        <div class="glass-card p-4">
+            <div class="text-[10px] font-bold uppercase text-sky-600">Attended Exams</div>
+            <div class="text-2xl font-black text-slate-900 dark:text-white mt-1">{{ $attendedCount }}</div>
+        </div>
+        <div class="glass-card p-4">
+            <div class="text-[10px] font-bold uppercase text-violet-600">Results Released</div>
+            <div class="text-2xl font-black text-violet-600 mt-1">{{ $publishedCount }}</div>
+        </div>
+    </div>
 
     {{-- Live Exams (priority) --}}
     @php $liveExams = $exams->where('status','live'); @endphp

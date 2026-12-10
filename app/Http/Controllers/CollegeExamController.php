@@ -62,6 +62,7 @@ class CollegeExamController extends Controller
             'title'            => 'required|string|max:200',
             'subject'          => 'nullable|string|max:100',
             'description'      => 'nullable|string|max:2000',
+            'instructions'     => 'nullable|string|max:3000',
             'exam_date'        => 'required|date|after_or_equal:today',
             'start_time'       => 'required|date_format:H:i',
             'duration_minutes' => 'required|integer|min:5|max:600',
@@ -78,6 +79,7 @@ class CollegeExamController extends Controller
             'title'            => $request->title,
             'subject'          => $request->subject,
             'description'      => $request->description,
+            'instructions'     => $request->instructions,
             'exam_date'        => $request->exam_date,
             'start_time'       => $request->start_time,
             'duration_minutes' => $request->duration_minutes,
@@ -174,6 +176,29 @@ class CollegeExamController extends Controller
         );
 
         return back()->with('success', 'Results published! All students notified by email.');
+    }
+
+    // ── Manual Start / Close Controls ───────────────────────────────────
+    public function startNow(CollegeExam $exam)
+    {
+        $this->authorizeExam($exam);
+        abort_unless($exam->status === 'scheduled', 403, 'Only scheduled exams can be started manually.');
+        $exam->update([
+            'status'  => 'live',
+            'live_at' => now(),
+        ]);
+        return back()->with('success', 'Exam is now LIVE for students.');
+    }
+
+    public function closeNow(CollegeExam $exam)
+    {
+        $this->authorizeExam($exam);
+        abort_unless($exam->status === 'live', 403, 'Only live exams can be closed.');
+        $exam->update([
+            'status'    => 'results_progress',
+            'closed_at' => now(),
+        ]);
+        return back()->with('success', 'Exam closed. Results are hidden until you publish them.');
     }
 
     // ── Delete exam (only before live) ──────────────────────────────────

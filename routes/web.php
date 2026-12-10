@@ -731,6 +731,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/resend-otp',           [App\Http\Controllers\ForgotPasswordController::class, 'resendOtp'])->name('password.otp.resend');
     Route::get('/reset-password',        [App\Http\Controllers\ForgotPasswordController::class, 'showResetForm'])->name('password.reset.form');
     Route::post('/reset-password',       [App\Http\Controllers\ForgotPasswordController::class, 'resetPassword'])->name('password.reset');
+
+    // Account Restore (within 30 days of self-delete)
+    Route::get('/restore-account',  [\App\Http\Controllers\AccountDeletionController::class, 'showRestore'])->name('account.restore.show');
+    Route::post('/restore-account', [\App\Http\Controllers\AccountDeletionController::class, 'restore'])->name('account.restore.confirm');
 });
 
 // Authenticated
