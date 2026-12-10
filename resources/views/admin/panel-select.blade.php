@@ -351,6 +351,37 @@
                 </a>
                 @endif
 
+                {{-- ─ COLLEGE / CAMPUS PANEL ─ --}}
+                @if(Auth::user()->isAdmin())
+                <a href="{{ route('admin.campus.index') }}" class="role-card au4"
+                   style="--card-border:#a5b4fc;--card-shadow:0 20px 40px -10px rgba(99,102,241,.12);">
+                    <div class="flex items-center gap-4">
+                        <div class="card-icon shadow-md"
+                             style="background: linear-gradient(135deg, #0ea5e9, #2563eb); box-shadow:0 4px 15px -2px rgba(14,165,233,.3);">
+                            <i class="fa-solid fa-building-columns text-white text-lg"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-1">
+                                <p class="text-slate-900 font-extrabold text-base leading-none font-outfit">College / Campus Panel</p>
+                                <span class="role-badge bg-sky-50 text-sky-800 border border-sky-200">
+                                    <i class="fa-solid fa-university text-[8px]"></i> Campus Admin
+                                </span>
+                            </div>
+                            <p class="text-slate-500 text-[11px] mb-3">
+                                Manage college institutes, campus students, departments, exams &amp; enrollments
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span class="perm-pill" style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1"><i class="fa-solid fa-school"></i> Institutes</span>
+                                <span class="perm-pill" style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1"><i class="fa-solid fa-user-graduate"></i> Students</span>
+                                <span class="perm-pill" style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1"><i class="fa-solid fa-file-pen"></i> Exams</span>
+                                <span class="perm-pill" style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1"><i class="fa-solid fa-layer-group"></i> Departments</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm flex-shrink-0"></i>
+                    </div>
+                </a>
+                @endif
+
             </div>
 
             <!-- ── Divider ── -->
