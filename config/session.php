@@ -18,7 +18,11 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // Force file session on Render — database sessions fail on SSL drops
+    // Render injects SESSION_DRIVER=database from dashboard; override it here
+    'driver' => (PHP_OS_FAMILY === 'Linux' && getenv('RENDER_INSTANCE_ID'))
+        ? 'file'
+        : env('SESSION_DRIVER', 'file'),
 
     /*
     |--------------------------------------------------------------------------
