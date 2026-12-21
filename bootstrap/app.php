@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\CheckMaintenanceMode::class,
         ]);
+
+        // Prepend DB reconnect middleware — fires BEFORE session middleware
+        // Fixes Render PostgreSQL SSL drop causing 500 on session queries
+        $middleware->prepend(\App\Http\Middleware\HandleDbReconnect::class);
         $middleware->alias([
             'admin'      => \App\Http\Middleware\AdminMiddleware::class,
             'main_admin' => \App\Http\Middleware\MainAdminMiddleware::class,
