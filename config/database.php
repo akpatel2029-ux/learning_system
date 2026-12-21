@@ -92,9 +92,14 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
-            'options' => env('DB_SSLMODE') === 'require' ? [
+            // Render PostgreSQL: disable prepared statements to prevent SSL drop errors
+            // and enable persistent connections for stability
+            'options' => [
                 \PDO::PGSQL_ATTR_DISABLE_PREPARES => true,
-            ] : [],
+                \PDO::ATTR_PERSISTENT => false,          // keep false — Render pods are ephemeral
+                \PDO::ATTR_TIMEOUT => 30,
+                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+            ],
         ],
 
         'sqlsrv' => [

@@ -66,6 +66,12 @@ function handleRequest(e) {
       return jsonOk({ msg: 'Learning Curve Sheets v6 OK', ts: new Date().toISOString() });
     }
 
+    // ── SEND MAIL via GmailApp ───────────────────────────────────────────
+    if (action === 'send_mail') {
+      lock.releaseLock();
+      return handleSendMail(payload);
+    }
+
     if (!sheetName) {
       return jsonErr('Missing required field: sheet');
     }
@@ -250,6 +256,38 @@ function jsonErr(msg) {
   return ContentService
     .createTextOutput(JSON.stringify({ ok: false, error: msg }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIL SENDER via GmailApp
+// ─────────────────────────────────────────────────────────────────────────────
+
+function handleSendMail(payload) {
+  try {
+    var to       = String(payload.to      || '').trim();
+    var subject  = String(payload.subject || 'Learning Curve').trim();
+    var html     = String(payload.html    || '').trim();
+    var fromName = String(payload.from_name || 'Learning Curve').trim();
+
+    if (!to)   return jsonErr('Missing: to');
+    if (!html) return jsonErr('Missing: html');
+
+    // Basic email validation
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+      return jsonErr('Invalid email: ' + to);
+    }
+
+    GmailApp.sendEmail(to, subject, 'Please view this email in an HTML-compatible email client.', {
+      htmlBody: html,
+      name: fromName,
+      noReply: true
+    });
+
+    return jsonOk({ sent: true, to: to, subject: subject });
+
+  } catch (err) {
+    return jsonErr('Mail send failed: ' + err.message);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -67,12 +67,16 @@ printf 'FINANCE_PIN="%s"\n'         "${FINANCE_PIN:-123}"
 # APP_KEY
 if [ -z "$APP_KEY" ]; then php artisan key:generate --force; fi
 
-# PostgreSQL wait — retry until DB is ready
+# PostgreSQL wait — retry with SSL option until DB is ready
 echo "[entrypoint] Waiting for PostgreSQL..."
 i=0
-while [ $i -lt 30 ]; do
-    php -r "new PDO('pgsql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABASE}','${DB_USERNAME}','${DB_PASSWORD}');" 2>/dev/null && break
-    i=$((i+1)); sleep 1
+while [ $i -lt 40 ]; do
+    php -r "
+        \$opts = [\PDO::PGSQL_ATTR_DISABLE_PREPARES => true, \PDO::ATTR_TIMEOUT => 10];
+        new PDO('pgsql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABASE};sslmode=require',
+                '${DB_USERNAME}','${DB_PASSWORD}', \$opts);
+    " 2>/dev/null && break
+    i=$((i+1)); sleep 2
 done
 echo "[entrypoint] PostgreSQL ready (attempt $i)"
 
