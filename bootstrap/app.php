@@ -80,5 +80,11 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Render PostgreSQL SSL drops — show a retry page instead of 500
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
+            if (str_contains($e->getMessage(), '08006') || str_contains($e->getMessage(), 'SSL connection has been closed')) {
+                return response()->view('errors.db-retry', [], 503)->header('Retry-After', 10);
+            }
+            return null; // let Laravel handle other query exceptions normally
+        });
     })->create();
