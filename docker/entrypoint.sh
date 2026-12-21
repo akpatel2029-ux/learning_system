@@ -141,6 +141,18 @@ if [ $CONFIG_EXIT -ne 0 ]; then
     echo "[entrypoint] WARNING: config:cache failed (exit $CONFIG_EXIT) — running without config cache"
 fi
 
+# FORCE session driver to file AFTER config:cache — overrides any cached value
+echo "[entrypoint] Forcing SESSION_DRIVER=file in cached config..."
+php -r "
+\$f = base_path('bootstrap/cache/config.php');
+if (file_exists(\$f)) {
+    \$c = file_get_contents(\$f);
+    \$c = preg_replace(\"/'driver' => '[^']+',/\", \"'driver' => 'file',\", \$c, 1);
+    file_put_contents(\$f, \$c);
+    echo 'Session driver forced to file in cached config' . PHP_EOL;
+}
+" 2>&1 || true
+
 echo "[entrypoint] Running route:cache..."
 php artisan route:cache 2>&1
 ROUTE_EXIT=$?
