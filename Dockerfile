@@ -1,5 +1,5 @@
 # Stage 1: Build frontend
-# Build: 2026-12-21-v4 (SSL fix + mail fix + force redeploy)
+# Build: 2026-12-29-v5 (session=file hardcoded in Docker build)
 FROM node:20-alpine AS frontend
 WORKDIR /app
 COPY package.json vite.config.js ./
@@ -36,6 +36,11 @@ RUN COMPOSER_MEMORY_LIMIT=-1 composer install \
 
 COPY . .
 COPY --from=frontend /app/public/build ./public/build
+
+# PERMANENT SESSION FIX — force file driver, ignore any env var
+RUN sed -i "s/'driver' => env('SESSION_DRIVER', 'database')/'driver' => 'file'/" config/session.php || true \
+    && sed -i "s/'driver' => env('SESSION_DRIVER', 'file')/'driver' => 'file'/" config/session.php || true \
+    && grep -n "driver" config/session.php | head -3
 
 COPY docker/nginx.conf    /etc/nginx/nginx.conf
 COPY docker/php-fpm.conf  /usr/local/etc/php-fpm.d/zz-app.conf

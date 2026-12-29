@@ -1,0 +1,6 @@
+Token check 13:03:39
+old token HTTP=200 push=YES admin=YES
+  blob test: HTTP=201 resp={"sha":"30d74d258442c7c65512eafab474568dd706c430","url":"https://api.github.com/repos/akpatel2029-ux
+new token HTTP=200 push=YES admin=YES
+  blob test: HTTP=404 resp={"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/blobs#create-a-blob","s
+DONE

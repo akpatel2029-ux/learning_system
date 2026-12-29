@@ -475,7 +475,29 @@ Route::get('/run-campus-setup', function () {
         $cls = str_starts_with($line, '✅') ? 'ok' : 'fail';
         $html .= "<p class='$cls'>" . htmlspecialchars($line) . "</p>";
     }
-    $html .= '<p><a class="btn" href="/sys-status">&#x1F504; Refresh Status</a><a class="btn" href="/admin/campus" style="background:#7c3aed;">&#x1F3EB; Admin Campus</a><a class="btn" href="/college/login" style="background:#1d4ed8;">&#x1F3DB; College Login</a></p>';
+
+    // ── CLEAR CONFIG CACHE so session.php 'file' driver takes effect ──────
+    $cachePath = base_path('bootstrap/cache/config.php');
+    if (file_exists($cachePath)) {
+        // Patch cached config — replace session driver with 'file'
+        $cached = file_get_contents($cachePath);
+        $patched = preg_replace(
+            "/'session'\s*=>\s*array\s*\(.*?'driver'\s*=>\s*'[^']+'/s",
+            "'session' => array ( 'driver' => 'file'",
+            $cached,
+            1
+        );
+        // Simpler: just delete the config cache so it regenerates from session.php (which has 'file' hardcoded)
+        @unlink($cachePath);
+        $html .= "<p class='ok'>✅ Config cache cleared — session driver will use hardcoded 'file' on next request</p>";
+    } else {
+        $html .= "<p class='ok'>✅ No config cache found — session.php 'file' driver active</p>";
+    }
+    // Also clear route and view cache
+    @unlink(base_path('bootstrap/cache/routes-v7.php'));
+    @unlink(base_path('bootstrap/cache/routes.php'));
+
+    $html .= '<p><a class="btn" href="/sys-status">&#x1F504; Refresh Status</a><a class="btn" href="/admin/campus" style="background:#7c3aed;">&#x1F3EB; Admin Campus</a><a class="btn" href="/college/login" style="background:#1d4ed8;">&#x1F3DB; College Login</a><a class="btn" href="/" style="background:#059669;">&#x1F3E0; Home</a></p>';
     $html .= '</body></html>';
 
     return response($html)->header('Content-Type', 'text/html');
