@@ -45,7 +45,7 @@ printf 'DB_PORT=%s\n'         "${DB_PORT}"
 printf 'DB_DATABASE="%s"\n'   "${DB_DATABASE}"
 printf 'DB_USERNAME="%s"\n'   "${DB_USERNAME}"
 printf 'DB_PASSWORD="%s"\n'   "${DB_PASSWORD}"
-printf 'DB_SSLMODE=require\n'
+printf 'DB_SSLMODE=prefer\n'
 printf 'SESSION_DRIVER=file\n'
 printf 'SESSION_LIFETIME=120\n'
 printf 'SESSION_ENCRYPT=false\n'
@@ -67,15 +67,30 @@ printf 'FINANCE_PIN="%s"\n'         "${FINANCE_PIN:-123}"
 # APP_KEY
 if [ -z "$APP_KEY" ]; then php artisan key:generate --force; fi
 
-# PostgreSQL wait — retry with SSL option until DB is ready
+# PostgreSQL wait — try sslmode=require first, then prefer, until DB is ready
 echo "[entrypoint] Waiting for PostgreSQL..."
 i=0
 DB_READY=0
 while [ $i -lt 60 ]; do
+    # Try sslmode=require first (Render external DB requires SSL)
     if php -r "
-        \$opts = [\PDO::PGSQL_ATTR_DISABLE_PREPARES => true, \PDO::ATTR_TIMEOUT => 10];
-        new PDO('pgsql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABASE};sslmode=require',
-                '${DB_USERNAME}','${DB_PASSWORD}', \$opts);
+        try {
+            \$opts = [\PDO::PGSQL_ATTR_DISABLE_PREPARES => true, \PDO::ATTR_TIMEOUT => 8];
+            new PDO('pgsql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABASE};sslmode=require',
+                    '${DB_USERNAME}','${DB_PASSWORD}', \$opts);
+            exit(0);
+        } catch (\Throwable \$e) {
+            // Try without strict sslmode on SSL error
+            if (strpos(\$e->getMessage(), 'SSL') !== false || strpos(\$e->getMessage(), 'ssl') !== false) {
+                try {
+                    \$opts2 = [\PDO::PGSQL_ATTR_DISABLE_PREPARES => true, \PDO::ATTR_TIMEOUT => 8];
+                    new PDO('pgsql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABASE};sslmode=prefer',
+                            '${DB_USERNAME}','${DB_PASSWORD}', \$opts2);
+                    exit(0);
+                } catch (\Throwable \$e2) { exit(1); }
+            }
+            exit(1);
+        }
     " 2>/dev/null; then
         DB_READY=1
         break
