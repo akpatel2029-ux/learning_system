@@ -27,8 +27,8 @@ if [ "$MAIL_MAILER" = "smtp" ]; then
     echo "[entrypoint] WARNING: SMTP selected. Render free instances block SMTP ports — set BREVO_API_KEY for delivery."
 fi
 
-# APP_DEBUG — default true so errors are visible during debugging
-APP_DEBUG_VAL="${APP_DEBUG:-true}"
+# APP_DEBUG — false in production (errors hidden from public, still logged)
+APP_DEBUG_VAL="${APP_DEBUG:-false}"
 
 # Write .env — all values with potential spaces MUST be double-quoted
 {
@@ -57,7 +57,7 @@ printf 'FILESYSTEM_DISK=local\n'
 printf 'QUEUE_CONNECTION=sync\n'
 printf 'CACHE_STORE=file\n'
 printf 'MAIL_MAILER=%s\n'           "${MAIL_MAILER:-log}"
-printf 'MAIL_FROM_ADDRESS="chatzonehelp@gmail.com"\n'
+printf 'MAIL_FROM_ADDRESS="noreplychatzone@gmail.com"\n'
 printf 'MAIL_FROM_NAME="Learning Curve"\n'
 printf 'RESEND_API_KEY="%s"\n' "${RESEND_API_KEY:-}"
 printf 'BREVO_API_KEY="%s"\n'       "${BREVO_API_KEY:-}"
@@ -70,14 +70,24 @@ if [ -z "$APP_KEY" ]; then php artisan key:generate --force; fi
 # PostgreSQL wait — retry with SSL option until DB is ready
 echo "[entrypoint] Waiting for PostgreSQL..."
 i=0
-while [ $i -lt 40 ]; do
-    php -r "
+DB_READY=0
+while [ $i -lt 60 ]; do
+    if php -r "
         \$opts = [\PDO::PGSQL_ATTR_DISABLE_PREPARES => true, \PDO::ATTR_TIMEOUT => 10];
         new PDO('pgsql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABASE};sslmode=require',
                 '${DB_USERNAME}','${DB_PASSWORD}', \$opts);
-    " 2>/dev/null && break
+    " 2>/dev/null; then
+        DB_READY=1
+        break
+    fi
     i=$((i+1)); sleep 2
 done
+
+if [ $DB_READY -eq 0 ]; then
+    echo "[entrypoint] FATAL: PostgreSQL not reachable after $((i*2))s — aborting."
+    echo "[entrypoint] DB_HOST=${DB_HOST} DB_PORT=${DB_PORT} DB_DATABASE=${DB_DATABASE}"
+    exit 1
+fi
 echo "[entrypoint] PostgreSQL ready (attempt $i)"
 
 # Migrate — run each migration step and log output

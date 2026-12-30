@@ -1,6 +1,6 @@
 /**
  * Learning Curve — Google Sheets Web App (Apps Script)
- * Version: 2026-12 v6 — Complete, production-ready
+ * Version: 2026-12 v7 — Gmail Inbox + Sheets, production-ready
  *
  * Handles ALL 35+ sheets synced by GoogleSheetHelper.php:
  *
@@ -40,9 +40,19 @@ function doPost(e) {
 function doGet(e) {
   var params = (e && e.parameter) ? e.parameter : {};
   if (params.action === 'ping') {
-    return jsonOk({ msg: 'Learning Curve Sheets v6 OK', ts: new Date().toISOString() });
+    return jsonOk({ msg: 'Learning Curve Sheets v7 OK', ts: new Date().toISOString() });
   }
-  return jsonOk({ msg: 'Learning Curve Sheets v6 — Use POST for data operations.' });
+
+  // ── Inbox GET requests (read_inbox, mark_read) ───────────────────────────
+  var job = String(params.job || '').trim().toLowerCase();
+  if (job === 'read_inbox') {
+    return handleReadInbox(params);
+  }
+  if (job === 'mark_read') {
+    return handleMarkRead(params);
+  }
+
+  return jsonOk({ msg: 'Learning Curve Sheets v7 — Use POST for data operations.' });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,10 +70,25 @@ function handleRequest(e) {
   try {
     var payload = parsePayload(e);
     var action    = String(payload.action || 'sync').trim().toLowerCase();
+    var job       = String(payload.job    || '').trim().toLowerCase();
     var sheetName = String(payload.sheet  || '').trim();
 
     if (action === 'ping') {
-      return jsonOk({ msg: 'Learning Curve Sheets v6 OK', ts: new Date().toISOString() });
+      return jsonOk({ msg: 'Learning Curve Sheets v7 OK', ts: new Date().toISOString() });
+    }
+
+    // ── GMAIL INBOX JOBS ──────────────────────────────────────────────────
+    if (job === 'read_inbox') {
+      lock.releaseLock();
+      return handleReadInbox(payload);
+    }
+    if (job === 'mark_read') {
+      lock.releaseLock();
+      return handleMarkRead(payload);
+    }
+    if (job === 'reply_mail') {
+      lock.releaseLock();
+      return handleReplyMail(payload);
     }
 
     // ── SEND MAIL via GmailApp ───────────────────────────────────────────
@@ -259,6 +284,110 @@ function jsonErr(msg) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// GMAIL INBOX — Read, Mark Read, Reply
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Read inbox threads via GmailApp.search()
+ * Params: query (string), max (number, default 30)
+ */
+function handleReadInbox(params) {
+  try {
+    var query = String(params.query || 'in:inbox').trim();
+    var max   = parseInt(params.max || '30', 10);
+    if (isNaN(max) || max < 1) max = 30;
+    if (max > 100) max = 100;
+
+    var threads = GmailApp.search(query, 0, max);
+    var mails   = [];
+
+    for (var i = 0; i < threads.length; i++) {
+      var thread   = threads[i];
+      var messages = thread.getMessages();
+      var last     = messages[messages.length - 1];
+
+      // Parse "Name <email>" or plain email
+      var fromRaw   = last.getFrom();
+      var fromName  = fromRaw;
+      var fromEmail = fromRaw;
+      var matchName = fromRaw.match(/^(.*?)\s*<([^>]+)>/);
+      if (matchName) {
+        fromName  = matchName[1].replace(/^"|"$/g, '').trim() || matchName[2];
+        fromEmail = matchName[2].trim();
+      }
+
+      mails.push({
+        thread_id     : thread.getId(),
+        subject       : thread.getFirstMessageSubject(),
+        from_name     : fromName,
+        from_email    : fromEmail,
+        snippet       : thread.getLastMessageDate() ? last.getPlainBody().substring(0, 160).replace(/\s+/g, ' ').trim() : '',
+        date          : last.getDate().toISOString(),
+        is_unread     : thread.isUnread(),
+        is_starred    : thread.isImportant(),
+        message_count : messages.length,
+        labels        : thread.getLabels().map(function(l) { return l.getName(); })
+      });
+    }
+
+    return jsonOk({ success: true, mails: mails, count: mails.length });
+
+  } catch (err) {
+    return jsonOk({ success: false, error: 'read_inbox failed: ' + err.message });
+  }
+}
+
+/**
+ * Mark a thread as read.
+ * Params: thread_id (string)
+ */
+function handleMarkRead(params) {
+  try {
+    var threadId = String(params.thread_id || '').trim();
+    if (!threadId) return jsonOk({ success: false, error: 'Missing thread_id' });
+
+    var thread = GmailApp.getThreadById(threadId);
+    if (!thread) return jsonOk({ success: false, error: 'Thread not found: ' + threadId });
+
+    thread.markRead();
+    return jsonOk({ success: true, thread_id: threadId });
+
+  } catch (err) {
+    return jsonOk({ success: false, error: 'mark_read failed: ' + err.message });
+  }
+}
+
+/**
+ * Reply to a thread.
+ * Params: thread_id (string), html (string), from_name (string)
+ */
+function handleReplyMail(params) {
+  try {
+    var threadId = String(params.thread_id || '').trim();
+    var html     = String(params.html      || '').trim();
+
+    if (!threadId) return jsonOk({ success: false, error: 'Missing thread_id' });
+    if (!html)     return jsonOk({ success: false, error: 'Missing html' });
+
+    var thread = GmailApp.getThreadById(threadId);
+    if (!thread) return jsonOk({ success: false, error: 'Thread not found: ' + threadId });
+
+    var messages = thread.getMessages();
+    var last     = messages[messages.length - 1];
+
+    last.replyAll(
+      'Please view this email in an HTML-compatible email client.',
+      { htmlBody: html, name: String(params.from_name || 'Learning Curve') }
+    );
+
+    return jsonOk({ success: true, thread_id: threadId });
+
+  } catch (err) {
+    return jsonOk({ success: false, error: 'reply_mail failed: ' + err.message });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // MAIL SENDER via GmailApp
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -388,6 +517,12 @@ function setupAllSheets() {
 // ─────────────────────────────────────────────────────────────────────────────
 // MANUAL TRIGGER: Test ping
 // ─────────────────────────────────────────────────────────────────────────────
+
+function testScript() {
+  // Run this once from the editor to grant Gmail permission
+  var threads = GmailApp.search('in:inbox', 0, 1);
+  Logger.log('testScript: found ' + threads.length + ' thread(s) — Gmail permission granted.');
+}
 
 function testPing() {
   var url = ScriptApp.getService().getUrl();

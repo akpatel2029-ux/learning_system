@@ -1,5 +1,5 @@
 # Stage 1: Build frontend
-# Build: 2026-12-29-v5 (session=file hardcoded in Docker build)
+# Build: 2026-12-30-v6 (session=file, pgsql, inbox+sheets fixed)
 FROM node:20-alpine AS frontend
 WORKDIR /app
 COPY package.json vite.config.js ./
