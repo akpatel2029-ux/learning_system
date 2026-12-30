@@ -1,1 +1,49 @@
-c2VydmljZXM6DQogIC0gdHlwZTogd2ViDQogICAgbmFtZTogbGVhcm5pbmctY3VydmUtbGoNCiAgICBydW50aW1lOiBkb2NrZXINCiAgICBkb2NrZXJmaWxlUGF0aDogLi9Eb2NrZXJmaWxlDQogICAgcGxhbjogZnJlZQ0KICAgIGhlYWx0aENoZWNrUGF0aDogLw0KICAgIGVudlZhcnM6DQogICAgICAtIGtleTogQVBQX05BTUUNCiAgICAgICAgdmFsdWU6ICJMZWFybmluZyBDdXJ2ZSINCiAgICAgIC0ga2V5OiBBUFBfRU5WDQogICAgICAgIHZhbHVlOiBwcm9kdWN0aW9uDQogICAgICAtIGtleTogQVBQX0RFQlVHDQogICAgICAgIHZhbHVlOiAiZmFsc2UiDQogICAgICAtIGtleTogQVBQX0tFWQ0KICAgICAgICBnZW5lcmF0ZVZhbHVlOiB0cnVlDQogICAgICAjIFBvc3RncmVTUUwgZXh0ZXJuYWwgREIg4oCUIHBlcm1hbmVudCwgbmV2ZXIgcmVzZXRzDQogICAgICAtIGtleTogREJfQ09OTkVDVElPTg0KICAgICAgICB2YWx1ZTogcGdzcWwNCiAgICAgIC0ga2V5OiBEQl9IT1NUDQogICAgICAgIHZhbHVlOiBkcGctZGJ2NmpuOHUwMXBjNzNjdmxzZjAtYS5vcmVnb24tcG9zdGdyZXMucmVuZGVyLmNvbQ0KICAgICAgLSBrZXk6IERCX1BPUlQNCiAgICAgICAgdmFsdWU6ICI1NDMyIg0KICAgICAgLSBrZXk6IERCX0RBVEFCQVNFDQogICAgICAgIHZhbHVlOiBkYl9tdDU2DQogICAgICAtIGtleTogREJfVVNFUk5BTUUNCiAgICAgICAgdmFsdWU6IGRiX210NTZfdXNlcg0KICAgICAgLSBrZXk6IERCX1BBU1NXT1JEDQogICAgICAgIHZhbHVlOiB3Y0R6bWdvZmZ1WkpUZzFleFM4Mk5LNERXdjVaaFhKWg0KICAgICAgLSBrZXk6IERCX1NTTE1PREUNCiAgICAgICAgdmFsdWU6IHByZWZlcg0KICAgICAgIyBSZW5kZXIgVVJMIOKAlCBIVFRQUyBzZXNzaW9uIGNvb2tpZXMNCiAgICAgIC0ga2V5OiBBUFBfVVJMDQogICAgICAgIHZhbHVlOiBodHRwczovL2xlYXJuaW5nLWN1cnZlLWxqLm9ucmVuZGVyLmNvbQ0KICAgICAgIyBFbWFpbCB2aWEgQnJldm8gSFRUUFMgQVBJIChSZW5kZXIgZnJlZSBwbGFuIGJsb2NrcyBTTVRQKQ0KICAgICAgLSBrZXk6IE1BSUxfTUFJTEVSDQogICAgICAgIHZhbHVlOiBicmV2bw0KICAgICAgLSBrZXk6IEJSRVZPX0FQSV9LRVkNCiAgICAgICAgc3luYzogZmFsc2UNCiAgICAgIC0ga2V5OiBNQUlMX0ZST01fQUREUkVTUw0KICAgICAgICB2YWx1ZTogbm9yZXBseWNoYXR6b25lQGdtYWlsLmNvbQ0KICAgICAgLSBrZXk6IE1BSUxfRlJPTV9OQU1FDQogICAgICAgIHZhbHVlOiAiTGVhcm5pbmcgQ3VydmUiDQogICAgICAjIEJ1aWxkIHZlcnNpb24gdGFnIOKAlCBidW1wIHRvIGZvcmNlIHJlZGVwbG95DQogICAgICAtIGtleTogQlVJTERfVkVSU0lPTg0KICAgICAgICB2YWx1ZTogIjIwMjYtMTItMzAtdjkiDQo=
+services:
+  - type: web
+    name: learning-curve-lj
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: APP_NAME
+        value: "Learning Curve"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      # PostgreSQL external DB — permanent, never resets
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: dpg-dbv6jn8u01pc73cvlsf0-a.oregon-postgres.render.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: db_mt56
+      - key: DB_USERNAME
+        value: db_mt56_user
+      - key: DB_PASSWORD
+        value: wcDzmgoffuZJTg1exS82NK4DWv5ZhXJZ
+      - key: DB_SSLMODE
+        value: prefer
+      # Render URL
+      - key: APP_URL
+        value: https://learning-curve-lj.onrender.com
+      # SESSION_DRIVER=database — prevents 419 Page Expired on Render ephemeral disk
+      - key: SESSION_DRIVER
+        value: database
+      # Email via Brevo HTTPS API (Render free plan blocks SMTP)
+      - key: MAIL_MAILER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        value: noreplychatzone@gmail.com
+      - key: MAIL_FROM_NAME
+        value: "Learning Curve"
+      # Build version tag — bump to force redeploy
+      - key: BUILD_VERSION
+        value: "2026-12-30-v11"

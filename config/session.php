@@ -18,9 +18,11 @@ return [
     |
     */
 
-    // HARD-FORCED file driver — database sessions crash on Render PG SSL drops.
-    // Intentionally ignores env('SESSION_DRIVER') so Render dashboard vars cannot break it.
-    'driver' => 'file',
+    // SESSION DRIVER — database (PostgreSQL permanent external DB on Render).
+    // File sessions on Render's ephemeral disk are wiped on every container restart
+    // causing 419 "Page Expired" CSRF errors on every form submit.
+    // Database sessions persist across restarts because the DB is external & permanent.
+    'driver' => env('SESSION_DRIVER', 'database'),
 
     /*
     |--------------------------------------------------------------------------

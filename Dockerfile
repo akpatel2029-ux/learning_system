@@ -1,1 +1,66 @@
-IyBTdGFnZSAxOiBCdWlsZCBmcm9udGVuZA0KIyBCdWlsZDogMjAyNi0xMi0zMC12OSAoU1NMIGZpeDogb3BlbnNzbCtjYS1jZXJ0cywgcGdzcWwgc3NsbW9kZSBmYWxsYmFjaykNCkZST00gbm9kZToyMC1hbHBpbmUgQVMgZnJvbnRlbmQNCldPUktESVIgL2FwcA0KQ09QWSBwYWNrYWdlLmpzb24gdml0ZS5jb25maWcuanMgLi8NCkNPUFkgcmVzb3VyY2VzLyAuL3Jlc291cmNlcy8NCkNPUFkgcHVibGljLyAuL3B1YmxpYy8NClJVTiBucG0gaW5zdGFsbCAtLWZyb3plbi1sb2NrZmlsZSAmJiBucG0gcnVuIGJ1aWxkDQoNCiMgU3RhZ2UgMjogQXBwDQpGUk9NIHBocDo4LjItZnBtLWFscGluZQ0KDQpSVU4gYXBrIGFkZCAtLW5vLWNhY2hlIFwNCiAgICAgICAgbmdpbnggY3VybCBiYXNoIFwNCiAgICAgICAgbGlicG5nLWRldiBsaWJ6aXAtZGV2IHppcCB1bnppcCBcDQogICAgICAgIHNxbGl0ZSBzcWxpdGUtZGV2IFwNCiAgICAgICAgcG9zdGdyZXNxbC1kZXYgXA0KICAgICAgICBvcGVuc3NsIG9wZW5zc2wtZGV2IFwNCiAgICAgICAgY2EtY2VydGlmaWNhdGVzIFwNCiAgICAgICAgZnJlZXR5cGUtZGV2IGxpYmpwZWctdHVyYm8tZGV2IGxpYndlYnAtZGV2IFwNCiAgICAmJiB1cGRhdGUtY2EtY2VydGlmaWNhdGVzIFwNCiAgICAmJiBkb2NrZXItcGhwLWV4dC1jb25maWd1cmUgZ2QgLS13aXRoLWZyZWV0eXBlIC0td2l0aC1qcGVnIC0td2l0aC13ZWJwIFwNCiAgICAmJiBkb2NrZXItcGhwLWV4dC1pbnN0YWxsIHBkbyBwZG9fc3FsaXRlIHBkb19teXNxbCBwZG9fcGdzcWwgcGdzcWwgemlwIGdkIG9wY2FjaGUgYmNtYXRoIHBjbnRsIFwNCiAgICAmJiBta2RpciAtcCAvcnVuL25naW54IC92YXIvbG9nL25naW54IC92YXIvbG9nL3BocC1mcG0NCg0KQ09QWSAtLWZyb209Y29tcG9zZXI6MiAvdXNyL2Jpbi9jb21wb3NlciAvdXNyL2Jpbi9jb21wb3Nlcg0KDQpXT1JLRElSIC92YXIvd3d3L2h0bWwNCg0KQ09QWSBjb21wb3Nlci5qc29uIGNvbXBvc2VyLmxvY2sgLi8NClJVTiBDT01QT1NFUl9NRU1PUllfTElNSVQ9LTEgY29tcG9zZXIgaW5zdGFsbCBcDQogICAgLS1uby1kZXYgXA0KICAgIC0tbm8taW50ZXJhY3Rpb24gXA0KICAgIC0tcHJlZmVyLWRpc3QgXA0KICAgIC0tb3B0aW1pemUtYXV0b2xvYWRlciBcDQogICAgLS1uby1zY3JpcHRzIFwNCiAgICAtLW5vLXBsdWdpbnMgXA0KICAgIC0tbm8tY2FjaGUNCg0KQ09QWSAuIC4NCkNPUFkgLS1mcm9tPWZyb250ZW5kIC9hcHAvcHVibGljL2J1aWxkIC4vcHVibGljL2J1aWxkDQoNCiMgUEVSTUFORU5UIFNFU1NJT04gRklYIOKAlCBmb3JjZSBmaWxlIGRyaXZlciwgaWdub3JlIGFueSBlbnYgdmFyDQpSVU4gc2VkIC1pICJzLydkcml2ZXInID0+IGVudignU0VTU0lPTl9EUklWRVInLCAnZGF0YWJhc2UnKS8nZHJpdmVyJyA9PiAnZmlsZScvIiBjb25maWcvc2Vzc2lvbi5waHAgfHwgdHJ1ZSBcDQogICAgJiYgc2VkIC1pICJzLydkcml2ZXInID0+IGVudignU0VTU0lPTl9EUklWRVInLCAnZmlsZScpLydkcml2ZXInID0+ICdmaWxlJy8iIGNvbmZpZy9zZXNzaW9uLnBocCB8fCB0cnVlIFwNCiAgICAmJiBncmVwIC1uICJkcml2ZXIiIGNvbmZpZy9zZXNzaW9uLnBocCB8IGhlYWQgLTMNCg0KQ09QWSBkb2NrZXIvbmdpbnguY29uZiAgICAvZXRjL25naW54L25naW54LmNvbmYNCkNPUFkgZG9ja2VyL3BocC1mcG0uY29uZiAgL3Vzci9sb2NhbC9ldGMvcGhwLWZwbS5kL3p6LWFwcC5jb25mDQpDT1BZIGRvY2tlci9waHAuaW5pICAgICAgIC91c3IvbG9jYWwvZXRjL3BocC9jb25mLmQvYXBwLmluaQ0KQ09QWSBkb2NrZXIvZW50cnlwb2ludC5zaCAvZW50cnlwb2ludC5zaA0KQ09QWSBkb2NrZXIvc3RhcnQuc2ggICAgICAvc3RhcnQuc2gNCg0KUlVOIGNobW9kICt4IC9lbnRyeXBvaW50LnNoIC9zdGFydC5zaCBcDQogICAgJiYgbWtkaXIgLXAgc3RvcmFnZS9sb2dzIFwNCiAgICAgICAgICAgICAgIHN0b3JhZ2UvZnJhbWV3b3JrL2NhY2hlL2RhdGEgXA0KICAgICAgICAgICAgICAgc3RvcmFnZS9mcmFtZXdvcmsvc2Vzc2lvbnMgXA0KICAgICAgICAgICAgICAgc3RvcmFnZS9mcmFtZXdvcmsvdmlld3MgXA0KICAgICAgICAgICAgICAgYm9vdHN0cmFwL2NhY2hlIGRhdGFiYXNlIFwNCiAgICAmJiBybSAtZiBkYXRhYmFzZS9kYXRhYmFzZS5zcWxpdGUgXA0KICAgICYmIHJtIC1mIGJvb3RzdHJhcC9jYWNoZS9zZXJ2aWNlcy5waHAgYm9vdHN0cmFwL2NhY2hlL3BhY2thZ2VzLnBocCBcDQogICAgJiYgcHJpbnRmICdBUFBfS0VZPXRlbXBcbkRCX0NPTk5FQ1RJT049c3FsaXRlXG5EQl9EQVRBQkFTRT0vdG1wL3Quc3FsaXRlXG4nID4gLmVudiBcDQogICAgJiYgcGhwIGFydGlzYW4gcGFja2FnZTpkaXNjb3ZlciAtLWFuc2kgXA0KICAgICYmIHJtIC5lbnYgXA0KICAgICYmIGNob3duIC1SIHd3dy1kYXRhOnd3dy1kYXRhIC92YXIvd3d3L2h0bWwgXA0KICAgICYmIGNobW9kIC1SIDc3NSBzdG9yYWdlIGJvb3RzdHJhcC9jYWNoZSBcDQogICAgJiYgY2htb2QgLVIgNzc3IGRhdGFiYXNlDQoNCkVYUE9TRSA4MA0KRU5UUllQT0lOVCBbIi9lbnRyeXBvaW50LnNoIl0NCkNNRCBbIi9zdGFydC5zaCJdDQo=
+# Stage 1: Build frontend
+# Build: 2026-12-30-v11 (database session, SSL fix, 419 fix)
+FROM node:20-alpine AS frontend
+WORKDIR /app
+COPY package.json vite.config.js ./
+COPY resources/ ./resources/
+COPY public/ ./public/
+RUN npm install --frozen-lockfile && npm run build
+
+# Stage 2: App
+FROM php:8.2-fpm-alpine
+
+RUN apk add --no-cache \
+        nginx curl bash \
+        libpng-dev libzip-dev zip unzip \
+        sqlite sqlite-dev \
+        postgresql-dev \
+        openssl openssl-dev \
+        ca-certificates \
+        freetype-dev libjpeg-turbo-dev libwebp-dev \
+    && update-ca-certificates \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install pdo pdo_sqlite pdo_mysql pdo_pgsql pgsql zip gd opcache bcmath pcntl \
+    && mkdir -p /run/nginx /var/log/nginx /var/log/php-fpm
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+COPY composer.json composer.lock ./
+RUN COMPOSER_MEMORY_LIMIT=-1 composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader \
+    --no-scripts \
+    --no-plugins \
+    --no-cache
+
+COPY . .
+COPY --from=frontend /app/public/build ./public/build
+
+COPY docker/nginx.conf    /etc/nginx/nginx.conf
+COPY docker/php-fpm.conf  /usr/local/etc/php-fpm.d/zz-app.conf
+COPY docker/php.ini       /usr/local/etc/php/conf.d/app.ini
+COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/start.sh      /start.sh
+
+RUN chmod +x /entrypoint.sh /start.sh \
+    && mkdir -p storage/logs \
+               storage/framework/cache/data \
+               storage/framework/sessions \
+               storage/framework/views \
+               bootstrap/cache database \
+    && rm -f database/database.sqlite \
+    && rm -f bootstrap/cache/services.php bootstrap/cache/packages.php \
+    && printf 'APP_KEY=temp\nDB_CONNECTION=sqlite\nDB_DATABASE=/tmp/t.sqlite\n' > .env \
+    && php artisan package:discover --ansi \
+    && rm .env \
+    && chown -R www-data:www-data /var/www/html \
+    && chmod -R 775 storage bootstrap/cache \
+    && chmod -R 777 database
+
+EXPOSE 80
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["/start.sh"]
