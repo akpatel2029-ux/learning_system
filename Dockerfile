@@ -1,5 +1,5 @@
 # Stage 1: Build frontend
-# Build: 2026-12-30-v6 (session=file, pgsql, inbox+sheets fixed)
+# Build: 2026-12-30-v9 (SSL fix: openssl+ca-certs, pgsql sslmode fallback)
 FROM node:20-alpine AS frontend
 WORKDIR /app
 COPY package.json vite.config.js ./
@@ -15,7 +15,10 @@ RUN apk add --no-cache \
         libpng-dev libzip-dev zip unzip \
         sqlite sqlite-dev \
         postgresql-dev \
+        openssl openssl-dev \
+        ca-certificates \
         freetype-dev libjpeg-turbo-dev libwebp-dev \
+    && update-ca-certificates \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install pdo pdo_sqlite pdo_mysql pdo_pgsql pgsql zip gd opcache bcmath pcntl \
     && mkdir -p /run/nginx /var/log/nginx /var/log/php-fpm
